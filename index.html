@@ -547,7 +547,7 @@
                     </div>
                 </div>
 
-                <!-- Card risultato ricetta completa: Ingredienti prima, poi valutazione e pulsanti Rigenera e Info -->
+                <!-- Card risultato ricetta completa (mostrata solo con "Trova proposta per questo pasto", mai incollata al click su Rigenera) -->
                 <div id="recipe-result-card" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
                     <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
                         <div class="space-y-1.5 flex-1 min-w-0">
@@ -2655,14 +2655,6 @@
             document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
             document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
 
-            const savedMealRecipe = appState.userRecord.pastiScelti && appState.userRecord.pastiScelti[appState.selectedMealId];
-            if (savedMealRecipe) {
-                appState.activeProposalContext = { dateKey: null, mealId: appState.selectedMealId };
-                renderRecipeCard(savedMealRecipe);
-            } else {
-                document.getElementById("recipe-result-card").classList.add("hidden");
-            }
-
             if (appState.calendarVisible) {
                 renderCalendarGrid();
             }
@@ -2671,6 +2663,7 @@
         function selectMeal(mealId) {
             if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
             appState.selectedMealId = mealId;
+            document.getElementById("recipe-result-card").classList.add("hidden");
             hideAlert();
             renderDashboard();
         }
@@ -2731,18 +2724,24 @@
 
                 appState.userRecord.pastiScelti = updatedPastiScelti;
                 appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
-                renderRecipeCard(proposal);
-                showAlert(
-                    proposal.inventataDaAI
-                        ? `Nessuna ricetta trovata nei parametri: l'AI ha inventato una proposta per ${mealDef.label} (${proposal.orarioConsigliato}).`
-                        : (forceChange
-                            ? `Nuova proposta per ${mealDef.label} rigenerata e salvata. Valutala qui sotto!`
-                            : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`),
-                    "success"
-                );
+
+                if (forceChange) {
+                    document.getElementById("recipe-result-card").classList.add("hidden");
+                    showAlert(`Nuova ricetta rigenerata per ${mealDef.label} (${proposal.calorie} kcal, € ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")}) nel rispetto di tutti i parametri.`, "success");
+                } else {
+                    renderRecipeCard(proposal);
+                    showAlert(
+                        proposal.inventataDaAI
+                            ? `Nessuna ricetta trovata nei parametri: l'AI ha inventato una proposta per ${mealDef.label} (${proposal.orarioConsigliato}).`
+                            : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`,
+                        "success"
+                    );
+                }
             } catch (saveErr) {
                 appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
-                renderRecipeCard(proposal);
+                if (!forceChange) {
+                    renderRecipeCard(proposal);
+                }
                 showAlert(`Proposta pronta, ma non è stato possibile salvarla: ${saveErr.message}`, "error");
             } finally {
                 document.getElementById("search-loading-box").classList.add("hidden");
@@ -3230,10 +3229,9 @@
 
             appState.selectedMealId = mealDef.id;
             appState.activeProposalContext = { dateKey, mealId: mealDef.id };
+            document.getElementById("recipe-result-card").classList.add("hidden");
             renderCalendarDayMenuPanel(dateKey);
-            renderRecipeCard(newProposal);
-            document.getElementById("recipe-rating-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
-            showAlert(`Pasto "${mealDef.label}" del ${formatDateReadableItalian(dateKey)} rigenerato e salvato. Valutalo qui sotto!`, "success");
+            showAlert(`Pasto "${mealDef.label}" del ${formatDateReadableItalian(dateKey)} rigenerato e salvato nel rispetto di tutti i parametri.`, "success");
         }
 
         // =====================================================================
@@ -3311,7 +3309,7 @@
             if (targetView === "view-dashboard") {
                 renderDashboard();
                 const ratingBox = document.getElementById("recipe-rating-box");
-                if (ratingBox) {
+                if (ratingBox && !document.getElementById("recipe-result-card").classList.contains("hidden")) {
                     ratingBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 }
             }
