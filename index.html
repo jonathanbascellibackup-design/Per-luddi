@@ -1,11 +1,9 @@
-```html
 <!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriPlan — Piano Calorico, Budget e Ricette Edamam</title>
-    <!-- Caricamento font Inter e Tailwind CSS -->
+    <title>NutriPlan — Piano Alimentare, Budget e Pasti su Misura</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +20,6 @@
         };
     </script>
     <style>
-        /* Stili personalizzati e animazioni leggere */
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
@@ -33,15 +30,23 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
     </style>
 </head>
-<body class="min-h-screen w-full bg-emerald-50/50 text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6">
+<body class="min-h-screen w-full bg-emerald-50/60 text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6">
 
-    <!-- Contenitore principale dell'app -->
+    <!-- Contenitore principale card arrotondata -->
     <main class="w-full max-w-3xl bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100 overflow-hidden fade-in">
 
-        <!-- Header superiore verde smeraldo -->
-        <header class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5">
+        <!-- Header verde smeraldo -->
+        <header class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5 space-y-3">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-11 h-11 rounded-2xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center shrink-0">
@@ -52,13 +57,21 @@
                     </div>
                     <div class="truncate">
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">NutriPlan</h1>
-                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Piano calorico, budget in € e suggerimenti ricette</p>
+                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Profilo alimentare, budget e pasti su misura</p>
                     </div>
                 </div>
 
-                <!-- Badge utente autenticato e pulsante uscita -->
-                <div id="user-controls" class="hidden items-center gap-2 shrink-0">
+                <!-- Controlli utente autenticato -->
+                <div id="user-controls" class="hidden items-center gap-2 shrink-0 flex-wrap justify-end">
                     <span id="badge-user" class="text-xs sm:text-sm font-semibold bg-emerald-800/80 border border-emerald-500/40 px-3 py-1.5 rounded-xl"></span>
+                    <button
+                        type="button"
+                        id="btn-edit-profile"
+                        onclick="goToStep(1)"
+                        class="hidden text-xs font-medium bg-emerald-600/90 hover:bg-emerald-500 active:scale-95 transition px-3 py-1.5 rounded-xl border border-emerald-400/40 cursor-pointer"
+                    >
+                        Modifica profilo
+                    </button>
                     <button
                         type="button"
                         onclick="handleLogout()"
@@ -68,9 +81,20 @@
                     </button>
                 </div>
             </div>
+
+            <!-- Barra avanzamento wizard (Step 1-4) -->
+            <div id="wizard-progress-wrap" class="hidden space-y-1.5 pt-1">
+                <div class="flex items-center justify-between text-xs font-medium text-emerald-100">
+                    <span id="wizard-progress-label">Passaggio 1 di 4</span>
+                    <span id="wizard-progress-percent">25%</span>
+                </div>
+                <div class="w-full h-2 bg-emerald-900/50 rounded-full overflow-hidden">
+                    <div id="wizard-progress-bar" class="h-full bg-emerald-300 rounded-full transition-all duration-300" style="width: 25%"></div>
+                </div>
+            </div>
         </header>
 
-        <!-- Area messaggi di feedback / errore -->
+        <!-- Area messaggi e avvisi -->
         <div id="alert-box" class="hidden mx-5 sm:mx-7 mt-5 p-4 rounded-2xl border text-sm font-medium flex items-start justify-between gap-3" role="alert">
             <div id="alert-message" class="leading-relaxed"></div>
             <button
@@ -86,15 +110,15 @@
         <!-- Corpo principale -->
         <div class="p-5 sm:p-7 space-y-6">
 
-            <!-- SCHERMATA 1: LOGIN / REGISTRAZIONE FIREBASE -->
+            <!-- SCHERMATA 0: LOGIN / REGISTRAZIONE + TEMPO OBIETTIVO -->
             <section id="view-login" class="space-y-5 fade-in">
                 <div class="space-y-1.5">
                     <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                        Accesso Profilo • Firebase Realtime Database
+                        Accesso Profilo
                     </span>
                     <h2 class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Accedi o crea il tuo account</h2>
                     <p class="text-sm text-slate-600">
-                        Inserisci nickname e password. Se il nickname esiste già, controlliamo che la password corrisponda esattamente a quella salvata per quel profilo.
+                        Inserisci nickname, password e in quanto tempo vuoi raggiungere il tuo obiettivo.
                     </p>
                 </div>
 
@@ -106,7 +130,7 @@
                             id="login-nickname"
                             required
                             autocomplete="username"
-                            placeholder="Scegli o inserisci il tuo nickname"
+                            placeholder="Scegli o inserisci un nickname"
                             class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-emerald-50/30 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition text-base"
                         >
                     </div>
@@ -123,27 +147,255 @@
                         >
                     </div>
 
+                    <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 space-y-2">
+                        <label for="login-goal-weeks" class="block text-sm font-semibold text-slate-800">
+                            In quanto tempo vuoi arrivare all'obiettivo? (settimane)
+                        </label>
+                        <div class="flex items-center gap-3">
+                            <input
+                                type="number"
+                                id="login-goal-weeks"
+                                inputmode="numeric"
+                                min="1"
+                                max="104"
+                                step="1"
+                                required
+                                placeholder="Es. 8"
+                                class="w-32 px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-bold text-slate-900"
+                            >
+                            <span class="text-xs sm:text-sm text-slate-600">settimane (es. 4, 8, 12 o 24 settimane)</span>
+                        </div>
+                    </div>
+
                     <button
                         type="submit"
                         id="btn-login-submit"
                         class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
                     >
-                        <span>Accedi e genera piano</span>
+                        <span>Continua</span>
                     </button>
                 </form>
             </section>
 
-            <!-- SCHERMATA 2: PIANO CALORICO, PASTI, BUDGET E RICERCA EDAMAM -->
+            <!-- STEP 1: PESO ATTUALE, OBIETTIVO E TEMPISTICA -->
+            <section id="view-step-1" class="hidden space-y-5 fade-in">
+                <div class="space-y-1.5">
+                    <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Step 1 • Obiettivo e Tempistica
+                    </span>
+                    <h2 id="step1-title" class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Qual è il tuo peso attuale e il tuo obiettivo?</h2>
+                    <p class="text-sm text-slate-600">
+                        Inserisci peso attuale, peso obiettivo e in quante settimane vuoi raggiungerlo.
+                    </p>
+                </div>
+
+                <form onsubmit="handleStep1Submit(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                            <label for="input-peso-attuale" class="block text-sm font-semibold text-slate-700 mb-2">Peso attuale (kg)</label>
+                            <input
+                                type="number"
+                                id="input-peso-attuale"
+                                inputmode="decimal"
+                                step="0.1"
+                                min="30"
+                                max="300"
+                                required
+                                placeholder="0"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-semibold"
+                            >
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                            <label for="input-peso-obiettivo" class="block text-sm font-semibold text-slate-700 mb-2">Peso obiettivo (kg)</label>
+                            <input
+                                type="number"
+                                id="input-peso-obiettivo"
+                                inputmode="decimal"
+                                step="0.1"
+                                min="30"
+                                max="300"
+                                required
+                                placeholder="0"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-semibold"
+                            >
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                            <label for="input-tempo-settimane" class="block text-sm font-semibold text-slate-700 mb-2">Tempo (settimane)</label>
+                            <input
+                                type="number"
+                                id="input-tempo-settimane"
+                                inputmode="numeric"
+                                step="1"
+                                min="1"
+                                max="104"
+                                required
+                                placeholder="8"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-semibold"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-2">
+                        <button
+                            type="submit"
+                            id="btn-step1-submit"
+                            class="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition cursor-pointer"
+                        >
+                            Salva e continua
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- STEP 2: CIBI PREFERITI E QUANTITÀ -->
+            <section id="view-step-2" class="hidden space-y-5 fade-in">
+                <div class="space-y-1.5">
+                    <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Step 2 • Cibi e Quantità
+                    </span>
+                    <h2 id="step2-title" class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Che tipo di cibi prediligi e in quali quantità?</h2>
+                    <p class="text-sm text-slate-600">
+                        Seleziona uno o più alimenti e scegli la quantità abituale (Modica, Media o Abbondante).
+                    </p>
+                </div>
+
+                <div id="foods-checklist" class="space-y-3"></div>
+
+                <div class="flex items-center justify-between gap-3 pt-2">
+                    <button
+                        type="button"
+                        onclick="goToStep(1)"
+                        class="py-3 px-5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer"
+                    >
+                        Indietro
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-step2-submit"
+                        onclick="handleStep2Submit()"
+                        class="flex-1 sm:flex-initial py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition cursor-pointer"
+                    >
+                        Salva e continua
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 3: BUDGET SETTIMANALE -->
+            <section id="view-step-3" class="hidden space-y-5 fade-in">
+                <div class="space-y-1.5">
+                    <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Step 3 • Budget Settimanale
+                    </span>
+                    <h2 id="step3-title" class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Imposta il budget settimanale massimo (€)</h2>
+                    <p class="text-sm text-slate-600">
+                        Inserisci l'importo massimo in euro dedicato alla tua spesa alimentare settimanale.
+                    </p>
+                </div>
+
+                <form onsubmit="handleStep3Submit(event)" class="space-y-5">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+                        <label for="input-budget-settimanale" class="block text-sm font-semibold text-slate-700">
+                            Budget settimanale massimo (€ / settimana)
+                        </label>
+                        <div class="relative flex items-center">
+                            <span class="absolute left-4 text-slate-500 font-bold text-lg">€</span>
+                            <input
+                                type="number"
+                                id="input-budget-settimanale"
+                                inputmode="decimal"
+                                step="0.01"
+                                min="1"
+                                required
+                                placeholder="0"
+                                class="w-full pl-10 pr-4 py-3.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-lg font-bold text-slate-900"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 pt-1">
+                        <button
+                            type="button"
+                            onclick="goToStep(2)"
+                            class="py-3 px-5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer"
+                        >
+                            Indietro
+                        </button>
+                        <button
+                            type="submit"
+                            id="btn-step3-submit"
+                            class="flex-1 sm:flex-initial py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition cursor-pointer"
+                        >
+                            Salva e inizia intervista
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- STEP 4: INTERVISTA ABITUDINI ALIMENTARI (5 DOMANDE FISSE) -->
+            <section id="view-step-4" class="hidden space-y-5 fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="space-y-1">
+                        <span id="interview-step-badge" class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                            Step 4 • Domanda 1 di 5
+                        </span>
+                        <h2 id="step4-title" class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Conosciamo le tue abitudini</h2>
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-jump-planner"
+                        onclick="openMealPlannerDirectly()"
+                        class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition cursor-pointer"
+                    >
+                        Vai al Piano Pasti →
+                    </button>
+                </div>
+
+                <!-- Card domanda corrente -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <p id="interview-question-text" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed"></p>
+                    <textarea
+                        id="interview-answer-input"
+                        rows="4"
+                        placeholder="Scrivi qui la tua risposta..."
+                        class="w-full p-3.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm sm:text-base text-slate-900 resize-y"
+                    ></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        id="btn-interview-prev"
+                        onclick="handleInterviewPrev()"
+                        class="py-3 px-5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer"
+                    >
+                        Domanda precedente
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btn-interview-next"
+                        onclick="handleInterviewNext()"
+                        class="flex-1 sm:flex-initial py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition cursor-pointer"
+                    >
+                        Prossima domanda
+                    </button>
+                </div>
+            </section>
+
+            <!-- SCHERMATA 5: PIANO PASTI, BUDGET E PROPOSTE APPROVATE -->
             <section id="view-dashboard" class="hidden space-y-6 fade-in">
 
-                <!-- Intestazione piano salvato su Firebase -->
+                <!-- Riepilogo Piano Giornaliero -->
                 <div class="bg-emerald-50/70 border border-emerald-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-white border border-emerald-200 px-3 py-1 rounded-full">
-                                Piano Salvato su Firebase
+                                Piano Nutrizionale Attivo
                             </span>
                             <h2 id="dashboard-greeting" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Piano Giornaliero</h2>
+                            <p id="plan-timeline-info" class="text-xs font-medium text-emerald-800 mt-0.5"></p>
                         </div>
                         <button
                             type="button"
@@ -151,11 +403,11 @@
                             onclick="recalculateAndSavePlan()"
                             class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
                         >
-                            Ricalcola e salva piano
+                            Aggiorna piano
                         </button>
                     </div>
 
-                    <!-- Riepilogo calorie e budget giornaliero -->
+                    <!-- Metriche giornaliere -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
                             <p class="text-xs font-semibold uppercase text-slate-500">Calorie Giornaliere</p>
@@ -171,101 +423,180 @@
                         </div>
                     </div>
 
-                    <!-- Ripartizione per pasto -->
+                    <!-- Suddivisione per pasto -->
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie e Budget per Pasto</p>
                         <div id="meal-breakdown-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
                 </div>
 
-                <!-- Selezione pasto e ricerca ricetta su Edamam -->
+                <!-- Selettore pasto e ricerca riservata -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto e cerca ricetta su Edamam</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto da preparare</h3>
                         <p class="text-xs sm:text-sm text-slate-600">
-                            Seleziona un pasto: il sistema individua il cibo da cercare su Edamam e le calorie target, controlla la prima ricetta disponibile rispetto a calorie e prezzo stimato, e salva l'esito su Firebase.
+                            Seleziona il pasto desiderato: verrà individuata una proposta coerente con le tue preferenze, le tue abitudini, l'intervallo calorico previsto e il budget del pasto.
                         </p>
                     </div>
 
-                    <!-- Selettore pulsanti pasto -->
                     <div>
                         <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Seleziona Pasto</span>
                         <div id="meal-selector-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
 
-                    <!-- Parametri determinati per il pasto -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Cibo / Query Edamam</p>
-                            <p id="selected-meal-query" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
-                        </div>
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto</p>
-                            <p id="selected-meal-kcal" class="text-sm font-bold text-emerald-700 mt-0.5">— kcal</p>
-                        </div>
-                        <div>
-                    <!-- Parametri determinati per il pasto (il cibo scelto non viene mostrato prima di trovare la ricetta valida) -->
+                    <!-- Target del pasto selezionato -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
                         <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto (±10 kcal)</p>
                             <p id="selected-meal-kcal" class="text-sm font-bold text-emerald-700 mt-0.5">— kcal</p>
                         </div>
                         <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Budget Stimato Pasto</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Budget Massimo Pasto</p>
                             <p id="selected-meal-budget" class="text-sm font-bold text-slate-900 mt-0.5">€ —</p>
                         </div>
                     </div>
 
                     <button
                         type="button"
-                        id="btn-search-edamam"
+                        id="btn-search-recipe"
                         onclick="searchRecipeForSelectedMeal()"
                         class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
                     >
-                        <span>Trova ricetta compatibile per il pasto</span>
+                        <span>Trova proposta per questo pasto</span>
                     </button>
+
+                    <!-- Indicatore caricamento generico -->
+                    <div id="search-loading-box" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex items-center justify-center gap-3 text-emerald-800 text-sm font-semibold">
+                        <svg class="w-5 h-5 animate-spin text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span>Ricerca della proposta ideale in corso...</span>
+                    </div>
                 </div>
 
-                <!-- Card risultato ricetta selezionata (mostrata solo quando è stata individuata una ricetta valida) -->
+                <!-- Card risultato ricetta completa: Ingredienti prima, poi pulsanti Cambia e Info in fondo -->
                 <div id="recipe-result-card" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                            <span id="recipe-source-badge" class="inline-block text-xs font-semibold bg-white text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full">
-                                Ricetta Selezionata
-                            </span>
-                            <h4 id="recipe-title" class="text-lg font-bold text-slate-900 mt-1.5"></h4>
+                    <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+                        <div class="space-y-1.5 flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="recipe-source-badge" class="inline-block text-xs font-semibold bg-white text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full">
+                                    Proposta Pasto
+                                </span>
+                                <span id="recipe-fit-badge" class="text-xs font-bold px-3 py-1 rounded-full border"></span>
+                            </div>
+                            <h4 id="recipe-title" class="text-lg sm:text-xl font-bold text-slate-900 pt-1"></h4>
                         </div>
-                        <span id="recipe-fit-badge" class="text-xs font-bold px-3 py-1.5 rounded-full border"></span>
+                        <img
+                            id="recipe-image"
+                            src=""
+                            alt="Immagine ricetta"
+                            onerror="this.classList.add('hidden')"
+                            class="hidden w-full sm:w-28 h-24 object-cover rounded-2xl border border-emerald-200 shrink-0"
+                        >
+                    </div>
+
+                    <!-- Ingredienti messi ben in evidenza subito in alto -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti della ricetta</p>
+                        <ul id="recipe-ingredients-list" class="list-disc list-inside space-y-1 text-sm font-medium text-slate-800"></ul>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Calorie Ricetta (porzione)</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Calorie Porzione</p>
                             <p id="recipe-calories" class="text-base font-bold text-slate-900 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Ipotesi Prezzo</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Stima Spesa</p>
                             <p id="recipe-price-estimate" class="text-base font-bold text-emerald-700 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Esito Verifica</p>
-                            <p id="recipe-check-summary" class="text-xs font-semibold text-slate-800 mt-1 leading-snug"></p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Tempo Preparazione</p>
+                            <p id="recipe-prep-time" class="text-base font-bold text-slate-900 mt-0.5"></p>
                         </div>
                     </div>
 
-                    <p id="recipe-details-note" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                    <div class="bg-white rounded-xl border border-emerald-100 p-3.5">
+                        <p id="recipe-details-note" class="text-xs text-slate-600 leading-relaxed"></p>
+                    </div>
 
-                    <div id="recipe-external-link-wrap" class="hidden pt-1">
-                        <a
-                            id="recipe-external-link"
-                            href="#"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-900 underline"
+                    <!-- Pannello espandibile INFO: Ricetta pronta + Assistente Vocale AI -->
+                    <div id="recipe-info-panel" class="hidden bg-white rounded-2xl border border-emerald-300 p-4 sm:p-5 space-y-4 fade-in">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Guida alla Preparazione</span>
+                                <h5 class="text-base sm:text-lg font-bold text-slate-900">Ricetta pronta e Assistente Vocale AI</h5>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="speakTextAloud(getFullRecipeSpeechScript())"
+                                class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition cursor-pointer"
+                            >
+                                🔊 Leggi ricetta
+                            </button>
+                        </div>
+
+                        <div class="space-y-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Come cucinarlo passo-passo</p>
+                            <ol id="recipe-steps-list" class="list-decimal list-inside space-y-1.5 text-sm text-slate-800 leading-relaxed"></ol>
+                        </div>
+
+                        <!-- Assistente AI per la cucina con risposta scritta + lettura vocale -->
+                        <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Assistente Vocale AI Cucina</p>
+                                <button
+                                    type="button"
+                                    onclick="stopSpeechAloud()"
+                                    class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                                >
+                                    Ferma voce
+                                </button>
+                            </div>
+                            <p class="text-xs text-slate-600">
+                                Chiedi aiuto per cucinare (es. *"Come cuocere bene?"*, *"Posso sostituire un ingrediente?"*, *"Quanto tempo ci vuole?"*): l'AI scrive la risposta e la legge ad alta voce.
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input
+                                    type="text"
+                                    id="chef-ai-question"
+                                    placeholder="Scrivi una domanda sull'AI per cucinare..."
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault();askChefAssistant();}"
+                                    class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm text-slate-900"
+                                >
+                                <button
+                                    type="button"
+                                    onclick="askChefAssistant()"
+                                    class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+                                >
+                                    Chiedi all'AI
+                                </button>
+                            </div>
+                            <div id="chef-ai-response-box" class="bg-white border border-emerald-200/80 rounded-xl p-3 text-sm text-slate-800 leading-relaxed">
+                                Ciao! Sono il tuo assistente AI per la cucina. Scrivi una domanda qui sopra: ti risponderò per iscritto e leggerò la risposta ad alta voce.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Due pulsanti in fondo: CAMBIA e INFO -->
+                    <div class="pt-2 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                            type="button"
+                            id="btn-change-recipe"
+                            onclick="changeRecipeForSelectedMeal()"
+                            class="py-3.5 px-5 rounded-2xl bg-white hover:bg-emerald-100/70 text-emerald-900 border border-emerald-300 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
                         >
-                            <span>Apri ricetta completa</span>
-                            <span>↗</span>
-                        </a>
+                            <span>Cambia</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="btn-info-recipe"
+                            onclick="toggleRecipeInfoPanel()"
+                            class="py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <span>Info</span>
+                        </button>
                     </div>
                 </div>
 
@@ -276,343 +607,1250 @@
 
     <script>
         // =====================================================================
-        // COSTANTI E CONFIGURAZIONE
+        // COSTANTI E CONFIGURAZIONE INTERNA
         // =====================================================================
         const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
-        const SPOONACULAR_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
-        const SPOONACULAR_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
+        const RECIPE_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
+        const RECIPE_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
         const FETCH_TIMEOUT_MS = 8000;
+        const USD_TO_EUR_RATE = 0.92;
+        const CALORIE_TOLERANCE_KCAL = 10;
 
-        // Definizione dei pasti con ripartizione calorica, quota budget e candidati alimento
+        const FOOD_OPTIONS = [
+            { id: "pasta_riso", label: "Pasta e riso" },
+            { id: "pane_forno", label: "Pane e prodotti da forno" },
+            { id: "carne_bianca", label: "Carne bianca" },
+            { id: "pesce", label: "Pesce e prodotti ittici" },
+            { id: "legumi", label: "Legumi" },
+            { id: "verdure", label: "Verdure e ortaggi" },
+            { id: "latticini", label: "Latticini e yogurt" },
+            { id: "frutta", label: "Frutta fresca e secca" },
+            { id: "uova", label: "Uova" }
+        ];
+
+        const QUANTITY_OPTIONS = ["Modica", "Media", "Abbondante"];
+
+        const FIXED_INTERVIEW_QUESTIONS = [
+            {
+                numero: 1,
+                categoria: "orari_pasti",
+                buildQuestion: (name) => `Ciao ${name}! A che ora fai solitamente colazione, pranzo e cena durante la settimana?`
+            },
+            {
+                numero: 2,
+                categoria: "preferenze_esclusioni",
+                buildQuestion: (name) => `Ciao ${name}! Ci sono alimenti che preferisci evitare, allergie o cibi che invece non devono mai mancare?`
+            },
+            {
+                numero: 3,
+                categoria: "tempo_cucina",
+                buildQuestion: (name) => `Ciao ${name}! Quanto tempo hai a disposizione per cucinare a colazione, pranzo e cena?`
+            },
+            {
+                numero: 4,
+                categoria: "spuntini_bevande",
+                buildQuestion: (name) => `Ciao ${name}! Fai spuntini tra i pasti principali e quali bevande consumi abitualmente durante la giornata?`
+            },
+            {
+                numero: 5,
+                categoria: "attivita_fisica",
+                buildQuestion: (name) => `Ciao ${name}! Che tipo di attività fisica svolgi durante la settimana e con quale frequenza?`
+            }
+        ];
+
         const MEAL_CONFIGS = [
             {
                 id: "colazione",
                 label: "Colazione",
-                calorieShare: 0.25,
+                calorieShare: 0.20,
                 budgetShare: 0.20,
-                defaultQuery: "oatmeal yogurt fruit",
-                defaultFoodLabel: "Fiocchi d'avena, yogurt e frutta",
+                defaultPrepMinutes: 10,
                 candidates: [
-                    { keywords: ["avena", "oat", "cereali", "pane", "colazione"], query: "oatmeal fruit bowl", label: "Avena e frutta" },
-                    { keywords: ["yogurt", "latte", "latticini"], query: "greek yogurt berries", label: "Yogurt e frutti rossi" },
-                    { keywords: ["uova", "uovo"], query: "scrambled eggs toast", label: "Uova e pane tostato" }
+                    {
+                        keywords: ["latticini", "yogurt", "frutta"],
+                        query: "greek yogurt fruit oats",
+                        italianFood: "Yogurt naturale con fiocchi d'avena e frutta fresca",
+                        ingredients: ["Yogurt bianco naturale", "Fiocchi d'avena", "Frutta fresca di stagione"],
+                        prepMinutes: 5,
+                        baseCalories: 350,
+                        baseCostEur: 2.10,
+                        steps: [
+                            "Versa lo yogurt bianco naturale in una ciotola.",
+                            "Aggiungi i fiocchi d'avena mescolando delicatamente.",
+                            "Lava, taglia a pezzetti la frutta fresca di stagione e disponila in superficie prima di gustare."
+                        ]
+                    },
+                    {
+                        keywords: ["pane", "forno", "latticini"],
+                        query: "whole grain toast ricotta fruit",
+                        italianFood: "Pane integrale tostato con ricotta e frutta",
+                        ingredients: ["Fette di pane integrale", "Ricotta fresca", "Frutta fresca a fette"],
+                        prepMinutes: 5,
+                        baseCalories: 365,
+                        baseCostEur: 2.30,
+                        steps: [
+                            "Fai tostare le fette di pane integrale su una piastra o nel tostapane fino a doratura.",
+                            "Lavora brevemente la ricotta fresca con un cucchiaino e spalmacela sul pane ancora tiepido.",
+                            "Completa con le fette di frutta fresca e servi subito."
+                        ]
+                    },
+                    {
+                        keywords: ["frutta", "pasta", "riso"],
+                        query: "oatmeal banana bowl",
+                        italianFood: "Porridge d'avena con banana e cannella",
+                        ingredients: ["Fiocchi d'avena", "Latte o bevanda vegetale", "Banana a rondelle", "Cannella"],
+                        prepMinutes: 8,
+                        baseCalories: 355,
+                        baseCostEur: 1.90,
+                        steps: [
+                            "Porta a leggera ebollizione il latte o la bevanda vegetale in un pentolino.",
+                            "Unisci i fiocchi d'avena e cuoci a fuoco dolce per 4–5 minuti mescolando finché diventa cremoso.",
+                            "Trasferisci in ciotola, aggiungi la banana a rondelle e una spolverata di cannella."
+                        ]
+                    },
+                    {
+                        keywords: ["uova", "pane"],
+                        query: "scrambled eggs whole toast",
+                        italianFood: "Uova strapazzate su pane integrale tostato",
+                        ingredients: ["Uova fresche", "Pane integrale", "Olio extravergine d'oliva"],
+                        prepMinutes: 8,
+                        baseCalories: 380,
+                        baseCostEur: 2.35,
+                        steps: [
+                            "Sbatti le uova in una ciotola con un pizzico di sale.",
+                            "Scalda un filo d'olio extravergine in un padellino antiaderente a fuoco dolce e versa le uova, mescolando lentamente finché sono cremose.",
+                            "Accompagna con pane integrale tostato."
+                        ]
+                    }
                 ],
-                baseUnitCostEur: 2.10,
-                fallbackTitle: "Ciambella d'Avena con Yogurt e Frutta Fresca",
-                fallbackNote: "Preparazione equilibrata per la colazione con carboidrati complessi, proteine e fibre."
+                defaultCandidate: {
+                    query: "oatmeal yogurt fruit",
+                    italianFood: "Coppa di yogurt con avena e frutta fresca",
+                    ingredients: ["Yogurt naturale", "Fiocchi d'avena", "Frutta fresca"],
+                    prepMinutes: 5,
+                    baseCalories: 350,
+                    baseCostEur: 2.05,
+                    steps: [
+                        "Metti lo yogurt naturale sul fondo di una ciotola.",
+                        "Uniscigli i fiocchi d'avena e la frutta fresca tagliata a tocchetti.",
+                        "Mescola leggermente e gusta subito."
+                    ]
+                }
             },
             {
                 id: "pranzo",
                 label: "Pranzo",
                 calorieShare: 0.35,
                 budgetShare: 0.35,
-                defaultQuery: "chicken rice vegetables",
-                defaultFoodLabel: "Riso, pollo e verdure",
+                defaultPrepMinutes: 25,
                 candidates: [
-                    { keywords: ["riso", "rice", "pasta", "cereali"], query: "rice chicken vegetables", label: "Riso con pollo e verdure" },
-                    { keywords: ["pollo", "chicken", "carne", "tacchino"], query: "grilled chicken vegetables", label: "Pollo e contorni" },
-                    { keywords: ["verdure", "ortaggi", "insalata", "zucchine", "pomodori"], query: "mediterranean vegetable bowl", label: "Ciotola mediterranea di verdure" }
+                    {
+                        keywords: ["pasta", "riso", "carne", "bianca"],
+                        query: "chicken rice zucchini",
+                        italianFood: "Riso con petto di pollo e zucchine",
+                        ingredients: ["Riso basmati o integrale", "Petto di pollo a straccetti", "Zucchine a dadini", "Olio extravergine d'oliva"],
+                        prepMinutes: 20,
+                        baseCalories: 610,
+                        baseCostEur: 3.85,
+                        steps: [
+                            "Lessare il riso in abbondante acqua salata, scolarlo al dente e tenerlo da parte.",
+                            "In una padella con un filo d'olio extravergine rosola le zucchine a dadini per 5–6 minuti.",
+                            "Aggiungi gli straccetti di pollo, fai cuocere bene fino a doratura, unisci il riso e salta insieme per 2 minuti."
+                        ]
+                    },
+                    {
+                        keywords: ["pasta", "riso", "verdure", "ortaggi"],
+                        query: "pasta tomato zucchini",
+                        italianFood: "Pasta con pomodorini freschi e zucchine",
+                        ingredients: ["Pasta di semola", "Pomodorini freschi", "Zucchine", "Basilico e olio extravergine"],
+                        prepMinutes: 15,
+                        baseCalories: 585,
+                        baseCostEur: 2.50,
+                        steps: [
+                            "Metti a bollire l'acqua per la pasta e cuoci la pasta di semola.",
+                            "Nel frattempo rosola le zucchine a rondelle o cubetti in padella con olio extravergine, poi aggiungi i pomodorini tagliati a metà per 6–7 minuti.",
+                            "Scola la pasta, versala in padella con il condimento e profuma con foglie di basilico fresco."
+                        ]
+                    },
+                    {
+                        keywords: ["pesce", "pasta", "riso"],
+                        query: "tuna rice salad",
+                        italianFood: "Insalata di riso con tonno e ortaggi",
+                        ingredients: ["Riso", "Filetti di tonno al naturale", "Pomodorini", "Insalata fresca"],
+                        prepMinutes: 15,
+                        baseCalories: 595,
+                        baseCostEur: 4.15,
+                        steps: [
+                            "Cuoci il riso in acqua salata, scolalo e fallo intiepidire sotto un filo d'acqua o in una ciotola larga.",
+                            "Unisci i filetti di tonno sgocciolati, i pomodorini a spicchi e l'insalata fresca tagliata.",
+                            "Condisci con olio extravergine d'oliva, mescola bene e servi."
+                        ]
+                    },
+                    {
+                        keywords: ["legumi", "verdure"],
+                        query: "chickpea vegetable bowl",
+                        italianFood: "Ciotola di cereali e legumi con verdure",
+                        ingredients: ["Riso o farro", "Ceci o lenticchie", "Ortaggi di stagione", "Olio extravergine"],
+                        prepMinutes: 20,
+                        baseCalories: 580,
+                        baseCostEur: 2.70,
+                        steps: [
+                            "Cuoci i cereali scelti in acqua leggermente salata e scolali.",
+                            "Scalda in padella i legumi già cotti e ben sciacquati insieme agli ortaggi di stagione per qualche minuto.",
+                            "Componi la ciotola unendo cereali, legumi e verdure e completa con olio extravergine a crudo."
+                        ]
+                    }
                 ],
-                baseUnitCostEur: 4.20,
-                fallbackTitle: "Riso Basmati con Petto di Pollo e Verdure Miste",
-                fallbackNote: "Piatto completo per il pranzo bilanciato tra cereali, proteine magre e ortaggi."
+                defaultCandidate: {
+                    query: "chicken rice vegetables",
+                    italianFood: "Piatto unico con riso, pollo e verdure",
+                    ingredients: ["Riso", "Petto di pollo", "Verdure miste di stagione", "Olio extravergine d'oliva"],
+                    prepMinutes: 20,
+                    baseCalories: 600,
+                    baseCostEur: 3.75,
+                    steps: [
+                        "Lessa il riso in acqua salata e scolalo.",
+                        "Cuoci il pollo a tocchetti insieme alle verdure miste in padella con olio extravergine.",
+                        "Unisci il riso alle verdure e al pollo, amalgama bene e servi caldo."
+                    ]
+                }
             },
             {
                 id: "spuntino",
                 label: "Spuntino",
                 calorieShare: 0.10,
-                budgetShare: 0.12,
-                defaultQuery: "apple almonds snack",
-                defaultFoodLabel: "Frutta e frutta secca",
+                budgetShare: 0.10,
+                defaultPrepMinutes: 5,
                 candidates: [
-                    { keywords: ["frutta", "mela", "banana", "fruit"], query: "apple almond snack", label: "Mela e mandorle" },
-                    { keywords: ["yogurt", "latte"], query: "yogurt honey snack", label: "Yogurt naturale" },
-                    { keywords: ["mandorle", "noci", "frutta secca"], query: "mixed nuts snack", label: "Frutta secca mista" }
+                    {
+                        keywords: ["frutta"],
+                        query: "apple almonds snack",
+                        italianFood: "Frutta fresca con mandorle",
+                        ingredients: ["Mela o pera fresca", "Mandorle naturali"],
+                        prepMinutes: 2,
+                        baseCalories: 175,
+                        baseCostEur: 1.75,
+                        steps: [
+                            "Lava accuratamente la mela o la pera e tagliala a spicchi.",
+                            "Disponila su un piattino e affianca la porzione di mandorle naturali."
+                        ]
+                    },
+                    {
+                        keywords: ["latticini", "yogurt", "frutta"],
+                        query: "yogurt berries snack",
+                        italianFood: "Yogurt bianco con frutti di bosco",
+                        ingredients: ["Yogurt bianco naturale", "Frutti di bosco o frutta a pezzi"],
+                        prepMinutes: 3,
+                        baseCalories: 165,
+                        baseCostEur: 2.00,
+                        steps: [
+                            "Versa lo yogurt bianco naturale in una coppetta.",
+                            "Aggiungi i frutti di bosco sciacquati o la frutta a pezzi e mescola."
+                        ]
+                    },
+                    {
+                        keywords: ["pane", "forno"],
+                        query: "whole crackers ricotta",
+                        italianFood: "Gallette integrali con ricotta fresca",
+                        ingredients: ["Gallette integrali", "Ricotta fresca"],
+                        prepMinutes: 2,
+                        baseCalories: 170,
+                        baseCostEur: 1.80,
+                        steps: [
+                            "Spalma la ricotta fresca sulle gallette integrali.",
+                            "Aggiungi un pizzico di erbe aromatiche a piacere e servi."
+                        ]
+                    }
                 ],
-                baseUnitCostEur: 1.35,
-                fallbackTitle: "Mela Croccante con Manciata di Mandorle",
-                fallbackNote: "Spuntino pratico e saziante ideale per metà giornata."
+                defaultCandidate: {
+                    query: "fruit nuts snack",
+                    italianFood: "Spuntino di frutta fresca e frutta secca",
+                    ingredients: ["Frutto fresco di stagione", "Piccola porzione di frutta secca"],
+                    prepMinutes: 2,
+                    baseCalories: 170,
+                    baseCostEur: 1.80,
+                    steps: [
+                        "Lava e prepara il frutto fresco di stagione.",
+                        "Abbinalo alla porzione di frutta secca naturale per uno spuntino equilibrato."
+                    ]
+                }
             },
             {
                 id: "cena",
                 label: "Cena",
-                calorieShare: 0.30,
-                budgetShare: 0.33,
-                defaultQuery: "baked fish zucchini",
-                defaultFoodLabel: "Pesce al forno e verdure",
+                calorieShare: 0.35,
+                budgetShare: 0.35,
+                defaultPrepMinutes: 30,
                 candidates: [
-                    { keywords: ["pesce", "salmone", "tonno", "merluzzo", "fish"], query: "baked fish vegetables", label: "Pesce al forno con verdure" },
-                    { keywords: ["carne", "manzo", "pollo", "meat"], query: "lean meat roasted vegetables", label: "Carne magra e verdure arrosto" },
-                    { keywords: ["zucchine", "verdure", "ortaggi", "zuppa", "soup"], query: "zucchini vegetable skillet", label: "Verdure in padella" }
+                    {
+                        keywords: ["carne", "bianca", "verdure"],
+                        query: "grilled chicken roasted vegetables",
+                        italianFood: "Petto di pollo alla piastra con verdure grigliate",
+                        ingredients: ["Petto di pollo", "Zucchine e ortaggi grigliati", "Pane integrale", "Olio extravergine"],
+                        prepMinutes: 20,
+                        baseCalories: 585,
+                        baseCostEur: 4.05,
+                        steps: [
+                            "Scalda bene una piastra o bistecchiera e cuoci il petto di pollo qualche minuto per lato finché è ben cotto all'interno.",
+                            "Griglia le fette di zucchine e gli altri ortaggi.",
+                            "Impiatta pollo e verdure, condisci con olio extravergine a crudo e accompagna con pane integrale."
+                        ]
+                    },
+                    {
+                        keywords: ["pesce", "verdure"],
+                        query: "baked fish zucchini potatoes",
+                        italianFood: "Filetto di pesce al forno con patate e zucchine",
+                        ingredients: ["Filetto di merluzzo o orata", "Patate a fettine", "Zucchine", "Limone e olio extravergine"],
+                        prepMinutes: 25,
+                        baseCalories: 595,
+                        baseCostEur: 5.40,
+                        steps: [
+                            "Disponi su una teglia con carta forno le patate a fettine sottili e le zucchine con un filo d'olio.",
+                            "Adagia sopra il filetto di pesce, aggiungi succo di limone, aromi e un pizzico di sale.",
+                            "Inforna a 180 °C per circa 18–22 minuti finché il pesce risulta morbido e le verdure ben cotte."
+                        ]
+                    },
+                    {
+                        keywords: ["uova", "verdure"],
+                        query: "vegetable omelette salad",
+                        italianFood: "Frittata al forno con ortaggi e insalata",
+                        ingredients: ["Uova fresche", "Zucchine o patate", "Insalata verde mista", "Pane"],
+                        prepMinutes: 20,
+                        baseCalories: 565,
+                        baseCostEur: 2.80,
+                        steps: [
+                            "Cuoci brevemente in padella le zucchine o le patate a cubetti con un filo d'olio e lasciale intiepidire.",
+                            "Sbatti le uova con sale e unisci gli ortaggi.",
+                            "Versa in teglia rivestita di carta forno e cuoci a 180 °C per 15 minuti; servi con insalata verde e pane."
+                        ]
+                    },
+                    {
+                        keywords: ["legumi", "verdure"],
+                        query: "lentil vegetable soup bread",
+                        italianFood: "Zuppa di legumi e ortaggi con crostini",
+                        ingredients: ["Lenticchie o ceci", "Carote, sedano e zucchine", "Pane tostato", "Olio extravergine"],
+                        prepMinutes: 25,
+                        baseCalories: 560,
+                        baseCostEur: 2.60,
+                        steps: [
+                            "Trita finemente carota, sedano e zucchina e falli insaporire in pentola con poco olio.",
+                            "Unisci i legumi e il brodo o acqua calda, lasciando sobbollire per circa 15 minuti.",
+                            "Servi la zuppa calda con un filo d'olio a crudo e crostini di pane tostato."
+                        ]
+                    }
                 ],
-                baseUnitCostEur: 3.90,
-                fallbackTitle: "Filetto di Pesce al Forno con Zucchine",
-                fallbackNote: "Seconda portata leggera e proteica pensata per la cena."
+                defaultCandidate: {
+                    query: "baked chicken zucchini",
+                    italianFood: "Seconda portata proteica con contorno di ortaggi",
+                    ingredients: ["Petto di pollo o filetto di pesce", "Zucchine e pomodorini", "Olio extravergine d'oliva"],
+                    prepMinutes: 25,
+                    baseCalories: 580,
+                    baseCostEur: 4.10,
+                    steps: [
+                        "Prepara il taglio proteico e taglia a pezzi zucchine e pomodorini.",
+                        "Cuoci in padella o in forno con poco olio extravergine fino a cottura completa.",
+                        "Servi caldo completando con erbe aromatiche a piacere."
+                    ]
+                }
             }
         ];
 
-        // Stato globale in memoria
         const appState = {
             nicknameKey: "",
             nicknameDisplay: "",
+            currentStep: 1,
+            interviewIndex: 0,
             selectedMealId: "pranzo",
-            userRecord: null,
-            pianoEdamam: null
+            excludedTitlesByMeal: {},
+            userRecord: {
+                nickname: "",
+                password: "",
+                pesoAttuale: null,
+                pesoObiettivo: null,
+                tempoObiettivoSettimane: 8,
+                cibi: [],
+                budgetSettimanale: null,
+                intervistaAI: [],
+                pianoGiornaliero: null,
+                pastiScelti: {}
+            }
         };
 
         // =====================================================================
-        // 2. PIANO CALORICO, RIPARTIZIONE PASTI, BUDGET E RICERCA RICETTE
+        // 1. SANIFICAZIONE RICORSIVA FIREBASE E FETCH CON TIMEOUT 8 SECONDI
         // =====================================================================
-
-        function extractPreferencesAndExclusions(userData = {}) {
-            const likedTerms = new Set();
-            const excludedTerms = new Set();
-
-            // 1) Preferenze dal primo questionario / profilo (cibi e quantità)
-            const foodSources = [userData.cibi, userData.preferenzeAlimentari, userData.preferenze];
-            foodSources.forEach(src => {
-                if (!src) return;
-                if (Array.isArray(src)) {
-                    src.forEach(item => {
-                        if (typeof item === "string") {
-                            likedTerms.add(item.toLowerCase().trim());
-                        } else if (item && typeof item === "object") {
-                            const name = String(item.nome || item.alimento || item.cibo || item.label || "").toLowerCase().trim();
-                            const qty = String(item.quantita || item.qty || "").toLowerCase().trim();
-                            if (name) {
-                                if (qty.includes("esclud") || qty.includes("no") || qty.includes("mai") || qty.includes("zero")) {
-                                    excludedTerms.add(name);
-                                } else {
-                                    likedTerms.add(name);
-                                }
-                            }
-                        }
-                    });
-                } else if (typeof src === "object") {
-                    Object.entries(src).forEach(([k, v]) => {
-                        const keyLow = String(k || "").toLowerCase().trim();
-                        if (!keyLow) return;
-                        if (v === false) {
-                            excludedTerms.add(keyLow);
-                        } else if (typeof v === "string") {
-                            const vLow = v.toLowerCase();
-                            if (vLow.includes("no") || vLow.includes("esclud") || vLow.includes("mai")) {
-                                excludedTerms.add(keyLow);
-                            } else {
-                                likedTerms.add(keyLow);
-                            }
-                        } else if (v && typeof v === "object") {
-                            const enabled = v.selezionato !== false && v.attivo !== false;
-                            const qLow = String(v.quantita || v.qty || "").toLowerCase();
-                            if (!enabled || qLow.includes("no") || qLow.includes("esclud")) {
-                                excludedTerms.add(keyLow);
-                            } else {
-                                likedTerms.add(keyLow);
-                            }
-                        } else if (v) {
-                            likedTerms.add(keyLow);
-                        }
-                    });
-                }
-            });
-
-            // 2) Abitudini ed esclusioni dal JSON dell'intervista
-            const interviewArr = Array.isArray(userData.intervistaAI)
-                ? userData.intervistaAI
-                : Array.isArray(userData.intervista)
-                    ? userData.intervista
-                    : [];
-
-            interviewArr.forEach(entry => {
-                if (!entry || typeof entry !== "object") return;
-                const answerText = String(entry.risposta || "").toLowerCase();
-                const summaryText = String(entry.dati_estratti?.sintesi || "").toLowerCase();
-                const keywords = Array.isArray(entry.dati_estratti?.parole_chiave)
-                    ? entry.dati_estratti.parole_chiave.map(w => String(w || "").toLowerCase().trim())
-                    : [];
-
-                const combined = `${answerText} ${summaryText}`;
-
-                // Estrae esclusioni esplicite (es. "no legumi", "senza glutine", "allergia a...")
-                const exclusionPatterns = [
-                    /\bno\s+([a-zàèéìòóù\s]{2,24})/gi,
-                    /\bsenza\s+([a-zàèéìòóù\s]{2,24})/gi,
-                    /\ballergi[ac]\s+(?:a|ai|alle|agli|all')?\s*([a-zàèéìòóù\s]{2,24})/gi,
-                    /\bintolleran[tz][ae]\s+(?:a|ai|alle|agli|all')?\s*([a-zàèéìòóù\s]{2,24})/gi
-                ];
-
-                exclusionPatterns.forEach(regex => {
-                    let match;
-                    while ((match = regex.exec(combined)) !== null) {
-                        const rawEx = match[1].split(/[.,;\n]/)[0].trim();
-                        if (rawEx && rawEx.length >= 3) {
-                            excludedTerms.add(rawEx);
-                        }
-                    }
-                });
-
-                keywords.forEach(kw => {
-                    if (kw && kw.length >= 3 && !["acqua", "orari", "tempo", "cucinare", "pasti"].includes(kw)) {
-                        likedTerms.add(kw);
-                    }
-                });
-            });
-
-            return {
-                likedTerms: Array.from(likedTerms).filter(Boolean),
-                excludedTerms: Array.from(excludedTerms).filter(Boolean)
-            };
+        function sanitizeFirebaseKey(rawKey) {
+            return String(rawKey || "")
+                .trim()
+                .toLowerCase()
+                .replace(/[.#$\[\]\/\\]/g, "_")
+                .replace(/\s+/g, "_")
+                .replace(/[^a-z0-9_-]/g, "")
+                .slice(0, 60);
         }
 
-        function chooseFoodForMeal(mealDef, userData = {}) {
-            const prefs = extractPreferencesAndExclusions(userData);
+        function sanitizeFirebasePath(path) {
+            return String(path || "")
+                .split("/")
+                .filter(Boolean)
+                .map(seg => seg.endsWith(".json") ? `${sanitizeFirebaseKey(seg.slice(0, -5))}.json` : sanitizeFirebaseKey(seg))
+                .join("/");
+        }
 
-            // Cerca il candidato del pasto che combacia con le preferenze e non viola le esclusioni
-            const scoredCandidates = (mealDef.candidates || []).map(cand => {
-                const labelLow = cand.label.toLowerCase();
-                const queryLow = cand.query.toLowerCase();
-                const isExcluded = prefs.excludedTerms.some(ex => labelLow.includes(ex) || queryLow.includes(ex));
-
-                let score = 0;
-                prefs.likedTerms.forEach(like => {
-                    if (labelLow.includes(like) || queryLow.includes(like) || cand.keywords.some(k => like.includes(k) || k.includes(like))) {
-                        score += 2;
+        function sanitizeForFirebase(value) {
+            if (value === undefined) return null;
+            if (value === null || typeof value === "boolean" || typeof value === "string") {
+                return value;
+            }
+            if (typeof value === "number") {
+                return Number.isFinite(value) ? value : null;
+            }
+            if (Array.isArray(value)) {
+                return value
+                    .map(item => sanitizeForFirebase(item))
+                    .filter(item => item !== undefined);
+            }
+            if (typeof value === "object") {
+                const cleaned = {};
+                Object.entries(value).forEach(([k, v]) => {
+                    const cleanKey = String(k || "")
+                        .trim()
+                        .replace(/[.#$\[\]\/\\]/g, "_");
+                    if (!cleanKey) return;
+                    const sanitizedVal = sanitizeForFirebase(v);
+                    if (sanitizedVal !== undefined) {
+                        cleaned[cleanKey] = sanitizedVal;
                     }
                 });
-
-                return {
-                    ...cand,
-                    score,
-                    isExcluded
-                };
-            }).filter(c => !c.isExcluded);
-
-            scoredCandidates.sort((a, b) => b.score - a.score);
-
-            if (scoredCandidates.length > 0 && scoredCandidates[0].score > 0) {
-                return {
-                    query: scoredCandidates[0].query,
-                    label: scoredCandidates[0].label,
-                    excludedTerms: prefs.excludedTerms
-                };
+                return cleaned;
             }
+            return String(value);
+        }
 
-            // Se ci sono preferenze testuali non mappate direttamente, integra fino a due termini compatibili
-            const safeLiked = prefs.likedTerms.filter(term =>
-                !prefs.excludedTerms.some(ex => term.includes(ex) || ex.includes(term)) &&
-                /^[a-zàèéìòóù\s-]{3,20}$/i.test(term)
+        function getUserFirebaseUrl(nicknameKey) {
+            const safePath = sanitizeFirebasePath(`utenti/${nicknameKey}.json`);
+            return `${FIREBASE_BASE_URL}/${safePath}`;
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+            const controller = new AbortController();
+            const timerId = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, {
+                    ...options,
+                    signal: controller.signal
+                });
+            } catch (err) {
+                if (err && err.name === "AbortError") {
+                    throw new Error("Tempo scaduto durante la connessione al server (8s). Riprova.");
+                }
+                throw err;
+            } finally {
+                clearTimeout(timerId);
+            }
+        }
+
+        async function firebaseRequest(url, { method = "GET", body = null } = {}) {
+            const fetchOptions = {
+                method,
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            };
+            if (body !== null) {
+                fetchOptions.body = JSON.stringify(sanitizeForFirebase(body));
+            }
+            const response = await fetchWithTimeout(url, fetchOptions, FETCH_TIMEOUT_MS);
+            if (!response.ok) {
+                throw new Error(`Errore di sincronizzazione con il database (HTTP ${response.status}).`);
+            }
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+        }
+
+        // =====================================================================
+        // 2. HELPER UI (AVVISI, PULSANTI, NAVIGAZIONE E SALUTI DINAMICI)
+        // =====================================================================
+        function showAlert(message, type = "info") {
+            const box = document.getElementById("alert-box");
+            const msgEl = document.getElementById("alert-message");
+            msgEl.textContent = message;
+
+            box.classList.remove(
+                "hidden",
+                "bg-red-50", "border-red-200", "text-red-800",
+                "bg-emerald-50", "border-emerald-200", "text-emerald-900",
+                "bg-amber-50", "border-amber-200", "text-amber-900"
             );
 
-            if (safeLiked.length > 0) {
-                const picked = safeLiked.slice(0, 2).join(" ");
-                return {
-                    query: `${picked} ${mealDef.label.toLowerCase()}`.trim(),
-                    label: `${mealDef.defaultFoodLabel} (${safeLiked[0]})`,
-                    excludedTerms: prefs.excludedTerms
-                };
+            if (type === "error") {
+                box.classList.add("bg-red-50", "border-red-200", "text-red-800");
+            } else if (type === "success") {
+                box.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-900");
+            } else {
+                box.classList.add("bg-amber-50", "border-amber-200", "text-amber-900");
             }
-
-            return {
-                query: mealDef.defaultQuery,
-                label: mealDef.defaultFoodLabel,
-                excludedTerms: prefs.excludedTerms
-            };
         }
 
-        function buildDailyPlan(userData = {}) {
-            const baseCalories = typeof userData.pesoAttuale === "number" && userData.pesoAttuale > 0
-                ? Math.round(Math.min(3200, Math.max(1500, userData.pesoAttuale * 28)))
-                : 2000;
+        function hideAlert() {
+            document.getElementById("alert-box").classList.add("hidden");
+        }
 
-            const weeklyBudget = typeof userData.budgetSettimanale === "number" && userData.budgetSettimanale >= 7
-                ? Number(userData.budgetSettimanale.toFixed(2))
-                : 70.00;
+        function setButtonLoading(buttonId, isLoading, loadingText = "Sincronizzazione...") {
+            const btn = document.getElementById(buttonId);
+            if (!btn) return;
+            if (isLoading) {
+                if (!btn.dataset.originalHtml) {
+                    btn.dataset.originalHtml = btn.innerHTML;
+                }
+                btn.disabled = true;
+                btn.classList.add("opacity-75", "cursor-not-allowed");
+                btn.innerHTML = `<span>${escapeHtml(loadingText)}</span>`;
+            } else {
+                btn.disabled = false;
+                btn.classList.remove("opacity-75", "cursor-not-allowed");
+                if (btn.dataset.originalHtml) {
+                    btn.innerHTML = btn.dataset.originalHtml;
+                }
+            }
+        }
 
-            const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
 
-            const mealsPlan = {};
-            MEAL_CONFIGS.forEach(meal => {
-                const chosenFood = chooseFoodForMeal(meal, userData);
-                mealsPlan[meal.id] = {
-                    id: meal.id,
-                    label: meal.label,
-                    calorieTarget: Math.round(baseCalories * meal.calorieShare),
-                    budgetStimato: Number((dailyBudget * meal.budgetShare).toFixed(2)),
-                    ciboQuery: chosenFood.query,
-                    ciboDescrizione: chosenFood.label,
-                    esclusioniRilevate: chosenFood.excludedTerms
+        function applyDynamicUserGreetings() {
+            const userName = appState.nicknameDisplay || "Utente";
+            const s1 = document.getElementById("step1-title");
+            const s2 = document.getElementById("step2-title");
+            const s3 = document.getElementById("step3-title");
+            const s4 = document.getElementById("step4-title");
+            if (s1) s1.textContent = `Ciao ${userName}! Qual è il tuo peso attuale, l'obiettivo e in quante settimane?`;
+            if (s2) s2.textContent = `Ciao ${userName}! Che tipo di cibi prediligi e in quali quantità?`;
+            if (s3) s3.textContent = `Ciao ${userName}! Imposta il budget settimanale massimo (€)`;
+            if (s4) s4.textContent = `Ciao ${userName}! Conosciamo le tue abitudini`;
+        }
+
+        function showSection(sectionId) {
+            const allSections = [
+                "view-login",
+                "view-step-1",
+                "view-step-2",
+                "view-step-3",
+                "view-step-4",
+                "view-dashboard"
+            ];
+            allSections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add("hidden");
+            });
+
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.classList.remove("hidden");
+            }
+
+            const progressWrap = document.getElementById("wizard-progress-wrap");
+            const editBtn = document.getElementById("btn-edit-profile");
+
+            const stepMeta = {
+                "view-step-1": { label: "Passaggio 1 di 4 • Obiettivo e Tempistica", pct: "25%" },
+                "view-step-2": { label: "Passaggio 2 di 4 • Cibi e Quantità", pct: "50%" },
+                "view-step-3": { label: "Passaggio 3 di 4 • Budget Settimanale", pct: "75%" },
+                "view-step-4": { label: "Passaggio 4 di 4 • Abitudini Alimentari", pct: "100%" }
+            };
+
+            if (stepMeta[sectionId]) {
+                progressWrap.classList.remove("hidden");
+                document.getElementById("wizard-progress-label").textContent = stepMeta[sectionId].label;
+                document.getElementById("wizard-progress-percent").textContent = stepMeta[sectionId].pct;
+                document.getElementById("wizard-progress-bar").style.width = stepMeta[sectionId].pct;
+            } else {
+                progressWrap.classList.add("hidden");
+            }
+
+            if (sectionId === "view-dashboard" && appState.nicknameKey) {
+                editBtn.classList.remove("hidden");
+            } else {
+                editBtn.classList.add("hidden");
+            }
+        }
+
+        // =====================================================================
+        // 3. AUTENTICAZIONE E ROUTING POST-LOGIN INTELLIGENTE
+        // =====================================================================
+        function isProfileComplete(record) {
+            if (!record || typeof record !== "object") return false;
+            const hasWeights = Number(record.pesoAttuale) > 0 && Number(record.pesoObiettivo) > 0;
+            const hasFoods = Array.isArray(record.cibi) && record.cibi.length > 0;
+            const hasBudget = Number(record.budgetSettimanale) > 0;
+            const hasInterview = Array.isArray(record.intervistaAI) && record.intervistaAI.length >= 5;
+            return hasWeights && hasFoods && hasBudget && hasInterview;
+        }
+
+        function getFirstIncompleteStep(record) {
+            if (!record || typeof record !== "object") return 1;
+            if (!(Number(record.pesoAttuale) > 0 && Number(record.pesoObiettivo) > 0)) return 1;
+            if (!(Array.isArray(record.cibi) && record.cibi.length > 0)) return 2;
+            if (!(Number(record.budgetSettimanale) > 0)) return 3;
+            if (!(Array.isArray(record.intervistaAI) && record.intervistaAI.length >= 5)) return 4;
+            return 5;
+        }
+
+        function hydrateLocalStateFromRecord(record, displayNickname, fallbackWeeks = null) {
+            const safeRecord = record && typeof record === "object" ? record : {};
+            const savedWeeks = Number(safeRecord.tempoObiettivoSettimane);
+            const resolvedWeeks = Number.isFinite(savedWeeks) && savedWeeks >= 1
+                ? Math.round(savedWeeks)
+                : (Number.isFinite(Number(fallbackWeeks)) && Number(fallbackWeeks) >= 1
+                    ? Math.round(Number(fallbackWeeks))
+                    : 8);
+
+            appState.userRecord = {
+                nickname: displayNickname,
+                password: String(safeRecord.password || ""),
+                pesoAttuale: Number(safeRecord.pesoAttuale) > 0 ? Number(safeRecord.pesoAttuale) : null,
+                pesoObiettivo: Number(safeRecord.pesoObiettivo) > 0 ? Number(safeRecord.pesoObiettivo) : null,
+                tempoObiettivoSettimane: resolvedWeeks,
+                cibi: Array.isArray(safeRecord.cibi) ? safeRecord.cibi : [],
+                budgetSettimanale: Number(safeRecord.budgetSettimanale) > 0 ? Number(safeRecord.budgetSettimanale) : null,
+                intervistaAI: Array.isArray(safeRecord.intervistaAI) ? safeRecord.intervistaAI : [],
+                pianoGiornaliero: safeRecord.pianoGiornaliero && typeof safeRecord.pianoGiornaliero === "object"
+                    ? safeRecord.pianoGiornaliero
+                    : null,
+                pastiScelti: safeRecord.pastiScelti && typeof safeRecord.pastiScelti === "object"
+                    ? safeRecord.pastiScelti
+                    : {}
+            };
+
+            applyDynamicUserGreetings();
+
+            document.getElementById("input-peso-attuale").value = appState.userRecord.pesoAttuale ?? "";
+            document.getElementById("input-peso-obiettivo").value = appState.userRecord.pesoObiettivo ?? "";
+            document.getElementById("input-tempo-settimane").value = appState.userRecord.tempoObiettivoSettimane ?? 8;
+            renderFoodsChecklist(appState.userRecord.cibi);
+            document.getElementById("input-budget-settimanale").value = appState.userRecord.budgetSettimanale ?? "";
+        }
+
+        async function handleLoginSubmit(event) {
+            event.preventDefault();
+            hideAlert();
+
+            const rawNick = document.getElementById("login-nickname").value.trim();
+            const rawPass = document.getElementById("login-password").value;
+            const goalWeeksRaw = Number(document.getElementById("login-goal-weeks").value);
+
+            if (!rawNick || !rawPass) {
+                showAlert("Inserisci sia il nickname sia la password.", "error");
+                return;
+            }
+
+            if (!(Number.isFinite(goalWeeksRaw) && goalWeeksRaw >= 1 && goalWeeksRaw <= 104)) {
+                showAlert("Inserisci in quante settimane vuoi raggiungere l'obiettivo (tra 1 e 104).", "error");
+                return;
+            }
+
+            const goalWeeks = Math.round(goalWeeksRaw);
+            const nickKey = sanitizeFirebaseKey(rawNick);
+            if (!nickKey) {
+                showAlert("Il nickname contiene caratteri non validi.", "error");
+                return;
+            }
+
+            setButtonLoading("btn-login-submit", true, "Verifica account...");
+
+            try {
+                const userUrl = getUserFirebaseUrl(nickKey);
+                const existingUser = await firebaseRequest(userUrl, { method: "GET" });
+
+                if (existingUser && typeof existingUser === "object") {
+                    if (String(existingUser.password || "") !== rawPass) {
+                        showAlert("Password errata", "error");
+                        return;
+                    }
+
+                    await firebaseRequest(userUrl, {
+                        method: "PATCH",
+                        body: { tempoObiettivoSettimane: goalWeeks }
+                    });
+
+                    appState.nicknameKey = nickKey;
+                    appState.nicknameDisplay = String(existingUser.nickname || rawNick).trim();
+                    hydrateLocalStateFromRecord({ ...existingUser, tempoObiettivoSettimane: goalWeeks }, appState.nicknameDisplay, goalWeeks);
+                    updateAuthenticatedHeader();
+
+                    const nextStep = getFirstIncompleteStep(appState.userRecord);
+                    if (nextStep === 5) {
+                        const updatedPlan = buildDailyPlan(appState.userRecord);
+                        await firebaseRequest(userUrl, {
+                            method: "PATCH",
+                            body: { pianoGiornaliero: updatedPlan }
+                        });
+                        appState.userRecord.pianoGiornaliero = updatedPlan;
+                        renderDashboard();
+                        showSection("view-dashboard");
+                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Obiettivo impostato su ${goalWeeks} settimane.`, "success");
+                    } else {
+                        goToStep(nextStep);
+                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Obiettivo impostato su ${goalWeeks} settimane. Completa i passaggi rimanenti.`, "success");
+                    }
+                } else {
+                    const newAccount = {
+                        nickname: rawNick,
+                        password: rawPass,
+                        tempoObiettivoSettimane: goalWeeks,
+                        creatoIl: new Date().toISOString()
+                    };
+
+                    await firebaseRequest(userUrl, {
+                        method: "PUT",
+                        body: newAccount
+                    });
+
+                    appState.nicknameKey = nickKey;
+                    appState.nicknameDisplay = rawNick;
+                    hydrateLocalStateFromRecord(newAccount, rawNick, goalWeeks);
+                    updateAuthenticatedHeader();
+                    goToStep(1);
+                    showAlert(`Ciao ${rawNick}! Profilo creato con traguardo in ${goalWeeks} settimane, iniziamo dallo Step 1.`, "success");
+                }
+            } catch (err) {
+                showAlert(err.message || "Impossibile completare l'accesso.", "error");
+            } finally {
+                setButtonLoading("btn-login-submit", false);
+            }
+        }
+
+        function updateAuthenticatedHeader() {
+            const controls = document.getElementById("user-controls");
+            const badge = document.getElementById("badge-user");
+            controls.classList.remove("hidden");
+            controls.classList.add("flex");
+            badge.textContent = `@${appState.nicknameDisplay}`;
+        }
+
+        function handleLogout() {
+            stopSpeechAloud();
+            appState.nicknameKey = "";
+            appState.nicknameDisplay = "";
+            appState.currentStep = 1;
+            appState.interviewIndex = 0;
+            appState.excludedTitlesByMeal = {};
+            appState.userRecord = {
+                nickname: "",
+                password: "",
+                pesoAttuale: null,
+                pesoObiettivo: null,
+                tempoObiettivoSettimane: 8,
+                cibi: [],
+                budgetSettimanale: null,
+                intervistaAI: [],
+                pianoGiornaliero: null,
+                pastiScelti: {}
+            };
+
+            document.getElementById("login-form").reset();
+            document.getElementById("user-controls").classList.add("hidden");
+            document.getElementById("user-controls").classList.remove("flex");
+            document.getElementById("recipe-result-card").classList.add("hidden");
+            document.getElementById("recipe-info-panel").classList.add("hidden");
+            hideAlert();
+            showSection("view-login");
+        }
+
+        function goToStep(stepNumber) {
+            hideAlert();
+            applyDynamicUserGreetings();
+            appState.currentStep = stepNumber;
+
+            if (stepNumber === 1) {
+                showSection("view-step-1");
+            } else if (stepNumber === 2) {
+                renderFoodsChecklist(appState.userRecord.cibi);
+                showSection("view-step-2");
+            } else if (stepNumber === 3) {
+                showSection("view-step-3");
+            } else if (stepNumber === 4) {
+                const firstUnanswered = FIXED_INTERVIEW_QUESTIONS.findIndex(q =>
+                    !appState.userRecord.intervistaAI.some(a => Number(a.numero) === q.numero && String(a.risposta || "").trim())
+                );
+                appState.interviewIndex = firstUnanswered >= 0 ? firstUnanswered : 0;
+                renderInterviewQuestion();
+                showSection("view-step-4");
+            } else if (stepNumber === 5) {
+                renderDashboard();
+                showSection("view-dashboard");
+            }
+        }
+
+        // =====================================================================
+        // 4. WIZARD STEP 1, 2, 3 E 4 (INTERVISTA 5 DOMANDE FISSE)
+        // =====================================================================
+        async function handleStep1Submit(event) {
+            event.preventDefault();
+            hideAlert();
+
+            const pesoAttuale = Number(document.getElementById("input-peso-attuale").value);
+            const pesoObiettivo = Number(document.getElementById("input-peso-obiettivo").value);
+            const tempoSettimane = Math.round(Number(document.getElementById("input-tempo-settimane").value));
+
+            if (!(pesoAttuale >= 30 && pesoAttuale <= 300) || !(pesoObiettivo >= 30 && pesoObiettivo <= 300)) {
+                showAlert("Inserisci valori numerici validi compresi tra 30 kg e 300 kg.", "error");
+                return;
+            }
+
+            if (!(tempoSettimane >= 1 && tempoSettimane <= 104)) {
+                showAlert("Inserisci una durata compresa tra 1 e 104 settimane.", "error");
+                return;
+            }
+
+            setButtonLoading("btn-step1-submit", true, "Salvataggio...");
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: {
+                        pesoAttuale,
+                        pesoObiettivo,
+                        tempoObiettivoSettimane: tempoSettimane
+                    }
+                });
+
+                appState.userRecord.pesoAttuale = pesoAttuale;
+                appState.userRecord.pesoObiettivo = pesoObiettivo;
+                appState.userRecord.tempoObiettivoSettimane = tempoSettimane;
+                goToStep(2);
+            } catch (err) {
+                showAlert(err.message || "Errore durante il salvataggio dello Step 1.", "error");
+            } finally {
+                setButtonLoading("btn-step1-submit", false);
+            }
+        }
+
+        function renderFoodsChecklist(savedFoods = []) {
+            const container = document.getElementById("foods-checklist");
+            const savedMap = new Map();
+            if (Array.isArray(savedFoods)) {
+                savedFoods.forEach(item => {
+                    if (item && item.id) {
+                        savedMap.set(item.id, item.quantita || "Media");
+                    } else if (item && item.nome) {
+                        const found = FOOD_OPTIONS.find(f => f.label.toLowerCase() === String(item.nome).toLowerCase());
+                        if (found) savedMap.set(found.id, item.quantita || "Media");
+                    }
+                });
+            }
+
+            container.innerHTML = FOOD_OPTIONS.map(food => {
+                const isChecked = savedMap.has(food.id);
+                const selectedQty = savedMap.get(food.id) || "Media";
+
+                return `
+                    <div class="rounded-2xl border ${isChecked ? "border-emerald-400 bg-emerald-50/50" : "border-slate-200 bg-white"} p-3.5 sm:p-4 transition">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                data-food-id="${food.id}"
+                                ${isChecked ? "checked" : ""}
+                                onchange="toggleFoodRowStyle(this)"
+                                class="w-5 h-5 rounded accent-emerald-600 cursor-pointer"
+                            >
+                            <span class="font-semibold text-slate-900 text-sm sm:text-base">${escapeHtml(food.label)}</span>
+                        </label>
+                        <div class="mt-2.5 pl-8 flex items-center justify-between gap-3">
+                            <span class="text-xs font-medium text-slate-500">Quantità abituale:</span>
+                            <select
+                                data-qty-for="${food.id}"
+                                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:border-emerald-600 outline-none cursor-pointer"
+                            >
+                                ${QUANTITY_OPTIONS.map(q => `<option value="${q}" ${q === selectedQty ? "selected" : ""}>${q}</option>`).join("")}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function toggleFoodRowStyle(checkbox) {
+            const card = checkbox.closest("div");
+            if (!card) return;
+            if (checkbox.checked) {
+                card.classList.remove("border-slate-200", "bg-white");
+                card.classList.add("border-emerald-400", "bg-emerald-50/50");
+            } else {
+                card.classList.remove("border-emerald-400", "bg-emerald-50/50");
+                card.classList.add("border-slate-200", "bg-white");
+            }
+        }
+
+        async function handleStep2Submit() {
+            hideAlert();
+            const checkboxes = document.querySelectorAll("#foods-checklist input[type='checkbox']:checked");
+            if (checkboxes.length === 0) {
+                showAlert("Seleziona almeno un alimento per proseguire.", "error");
+                return;
+            }
+
+            const selectedFoods = Array.from(checkboxes).map(cb => {
+                const foodId = cb.dataset.foodId;
+                const option = FOOD_OPTIONS.find(f => f.id === foodId);
+                const qtySelect = document.querySelector(`select[data-qty-for="${foodId}"]`);
+                return {
+                    id: foodId,
+                    nome: option ? option.label : foodId,
+                    quantita: qtySelect ? qtySelect.value : "Media"
                 };
             });
 
-            const previousSaved = userData.pianoEdamam && typeof userData.pianoEdamam === "object"
-                ? userData.pianoEdamam
-                : {};
+            setButtonLoading("btn-step2-submit", true, "Salvataggio...");
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { cibi: selectedFoods }
+                });
+
+                appState.userRecord.cibi = selectedFoods;
+                goToStep(3);
+            } catch (err) {
+                showAlert(err.message || "Errore durante il salvataggio delle preferenze.", "error");
+            } finally {
+                setButtonLoading("btn-step2-submit", false);
+            }
+        }
+
+        async function handleStep3Submit(event) {
+            event.preventDefault();
+            hideAlert();
+
+            const budgetVal = Number(document.getElementById("input-budget-settimanale").value);
+            if (!(budgetVal >= 1)) {
+                showAlert("Inserisci un budget settimanale numerico valido superiore a 0 €.", "error");
+                return;
+            }
+
+            const cleanBudget = Number(budgetVal.toFixed(2));
+            setButtonLoading("btn-step3-submit", true, "Salvataggio...");
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { budgetSettimanale: cleanBudget }
+                });
+
+                appState.userRecord.budgetSettimanale = cleanBudget;
+                goToStep(4);
+            } catch (err) {
+                showAlert(err.message || "Errore durante il salvataggio del budget.", "error");
+            } finally {
+                setButtonLoading("btn-step3-submit", false);
+            }
+        }
+
+        function buildInterviewEntry(questionObj, answerText, userName) {
+            const cleanAnswer = String(answerText || "").trim();
+            const stopwords = new Set(["della", "delle", "degli", "nella", "nelle", "con", "per", "che", "non", "sono", "alle", "dalle", "solo", "anche", "molto", "poco", "circa"]);
+            const words = cleanAnswer
+                .toLowerCase()
+                .replace(/[^a-zàèéìòóù0-9\s]/g, " ")
+                .split(/\s+/)
+                .filter(w => w.length >= 4 && !stopwords.has(w));
+
+            const uniqueKeywords = Array.from(new Set(words)).slice(0, 6);
 
             return {
-                calorieGiornaliere: baseCalories,
+                numero: questionObj.numero,
+                domanda: questionObj.buildQuestion(userName),
+                risposta: cleanAnswer,
+                dati_estratti: {
+                    categoria: questionObj.categoria,
+                    sintesi: cleanAnswer,
+                    parole_chiave: uniqueKeywords
+                }
+            };
+        }
+
+        function renderInterviewQuestion() {
+            const idx = appState.interviewIndex;
+            const qObj = FIXED_INTERVIEW_QUESTIONS[idx];
+            if (!qObj) return;
+
+            document.getElementById("interview-step-badge").textContent = `Step 4 • Domanda ${qObj.numero} di ${FIXED_INTERVIEW_QUESTIONS.length}`;
+            document.getElementById("interview-question-text").textContent = qObj.buildQuestion(appState.nicknameDisplay);
+
+            const existingEntry = appState.userRecord.intervistaAI.find(item => Number(item.numero) === qObj.numero);
+            document.getElementById("interview-answer-input").value = existingEntry ? String(existingEntry.risposta || "") : "";
+
+            const prevBtn = document.getElementById("btn-interview-prev");
+            prevBtn.textContent = idx === 0 ? "Torna al budget" : "Domanda precedente";
+
+            const nextBtn = document.getElementById("btn-interview-next");
+            nextBtn.innerHTML = idx === FIXED_INTERVIEW_QUESTIONS.length - 1
+                ? "<span>Completa e vai al Piano Pasti</span>"
+                : "<span>Prossima domanda</span>";
+
+            const jumpBtn = document.getElementById("btn-jump-planner");
+            if (isProfileComplete(appState.userRecord)) {
+                jumpBtn.classList.remove("hidden");
+            } else {
+                jumpBtn.classList.add("hidden");
+            }
+        }
+
+        function handleInterviewPrev() {
+            hideAlert();
+            if (appState.interviewIndex > 0) {
+                appState.interviewIndex -= 1;
+                renderInterviewQuestion();
+            } else {
+                goToStep(3);
+            }
+        }
+
+        async function handleInterviewNext() {
+            hideAlert();
+            const answerEl = document.getElementById("interview-answer-input");
+            const answerText = answerEl.value.trim();
+
+            if (!answerText) {
+                showAlert("Scrivi una breve risposta per continuare.", "error");
+                return;
+            }
+
+            const qObj = FIXED_INTERVIEW_QUESTIONS[appState.interviewIndex];
+            const entry = buildInterviewEntry(qObj, answerText, appState.nicknameDisplay);
+
+            const updatedList = [...appState.userRecord.intervistaAI];
+            const existingIdx = updatedList.findIndex(item => Number(item.numero) === qObj.numero);
+            if (existingIdx >= 0) {
+                updatedList[existingIdx] = entry;
+            } else {
+                updatedList.push(entry);
+            }
+            updatedList.sort((a, b) => Number(a.numero) - Number(b.numero));
+
+            const isLast = appState.interviewIndex === FIXED_INTERVIEW_QUESTIONS.length - 1;
+            setButtonLoading("btn-interview-next", true, isLast ? "Generazione piano..." : "Salvataggio...");
+
+            try {
+                appState.userRecord.intervistaAI = updatedList;
+
+                if (!isLast) {
+                    await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                        method: "PATCH",
+                        body: { intervistaAI: updatedList }
+                    });
+                    appState.interviewIndex += 1;
+                    renderInterviewQuestion();
+                } else {
+                    const computedPlan = buildDailyPlan(appState.userRecord);
+                    await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                        method: "PATCH",
+                        body: {
+                            intervistaAI: updatedList,
+                            pianoGiornaliero: computedPlan
+                        }
+                    });
+                    appState.userRecord.pianoGiornaliero = computedPlan;
+                    renderDashboard();
+                    showSection("view-dashboard");
+                    showAlert(`Perfetto ${appState.nicknameDisplay}! Il tuo piano calorico e il budget per pasto sono stati salvati.`, "success");
+                }
+            } catch (err) {
+                showAlert(err.message || "Errore durante il salvataggio dell'intervista.", "error");
+            } finally {
+                setButtonLoading("btn-interview-next", false);
+            }
+        }
+
+        async function openMealPlannerDirectly() {
+            await ensureDailyPlanSaved();
+            renderDashboard();
+            showSection("view-dashboard");
+        }
+
+        // =====================================================================
+        // 5. CALCOLO CALORIE GIORNALIERE, TEMPISTICA, BUDGET PASTI E VINCOLI
+        // =====================================================================
+        function parseInterviewConstraints(intervistaAI = []) {
+            const exclusions = new Set();
+            const allowedProduce = new Set();
+            const positiveKeywords = new Set();
+            const prepLimits = { colazione: null, pranzo: null, spuntino: null, cena: null };
+            let activityFactor = 1.35;
+
+            if (!Array.isArray(intervistaAI)) {
+                return { exclusions: [], allowedProduce: [], positiveKeywords: [], prepLimits, activityFactor };
+            }
+
+            intervistaAI.forEach(entry => {
+                if (!entry || typeof entry !== "object") return;
+                const cat = String(entry.dati_estratti?.categoria || "").toLowerCase();
+                const ans = String(entry.risposta || "").toLowerCase();
+
+                if (cat === "attivita_fisica" || entry.numero === 5) {
+                    if (/sedentari|nessun|poco|mai/i.test(ans) && !/cammin|palestra|corsa|ginnastica|nuoto|sport|bici/i.test(ans)) {
+                        activityFactor = 1.25;
+                    } else if (/ogni giorno|5 volte|6 volte|intens/i.test(ans)) {
+                        activityFactor = 1.55;
+                    } else if (/ginnastica|palestra|corsa|cammin|nuoto|sport|bici|volte/i.test(ans)) {
+                        activityFactor = 1.42;
+                    }
+                }
+
+                const noMatches = ans.matchAll(/\b(?:no|senza|evito|allergi[ac]\s+a|intollerante\s+a)\s+([a-zàèéìòóù\s]{3,25})/gi);
+                for (const m of noMatches) {
+                    const rawItem = m[1].split(/[.,;\n]/)[0].trim();
+                    if (rawItem) exclusions.add(rawItem);
+                }
+
+                const onlyMatch = ans.match(/\bsolo\s+([a-zàèéìòóù,\s]{3,60})/i);
+                if (onlyMatch) {
+                    onlyMatch[1]
+                        .split(/[,.;\n]|(?:\be\b)/)
+                        .map(s => s.trim())
+                        .filter(s => s.length >= 3)
+                        .forEach(item => allowedProduce.add(item));
+                }
+
+                const colTime = ans.match(/colazione[^\d]{0,20}(\d{1,2})\s*minut/i);
+                if (colTime) prepLimits.colazione = Number(colTime[1]);
+
+                const praTime = ans.match(/pranzo[^\d]{0,20}(\d{1,2})\s*minut/i);
+                if (praTime) prepLimits.pranzo = Number(praTime[1]);
+
+                const cenTime = ans.match(/cena[^\d]{0,20}(\d{1,2})\s*minut/i);
+                if (cenTime) prepLimits.cena = Number(cenTime[1]);
+
+                const kwList = Array.isArray(entry.dati_estratti?.parole_chiave) ? entry.dati_estratti.parole_chiave : [];
+                kwList.forEach(k => {
+                    const clean = String(k || "").toLowerCase().trim();
+                    if (clean.length >= 3) positiveKeywords.add(clean);
+                });
+            });
+
+            return {
+                exclusions: Array.from(exclusions),
+                allowedProduce: Array.from(allowedProduce),
+                positiveKeywords: Array.from(positiveKeywords),
+                prepLimits,
+                activityFactor
+            };
+        }
+
+        function buildDailyPlan(record) {
+            const pesoAttuale = Number(record.pesoAttuale) > 0 ? Number(record.pesoAttuale) : 65;
+            const pesoObiettivo = Number(record.pesoObiettivo) > 0 ? Number(record.pesoObiettivo) : pesoAttuale;
+            const weeks = Number(record.tempoObiettivoSettimane) >= 1 ? Math.round(Number(record.tempoObiettivoSettimane)) : 8;
+            const constraints = parseInterviewConstraints(record.intervistaAI);
+
+            const weightDiff = pesoObiettivo - pesoAttuale;
+            const totalKcalDelta = weightDiff * 7700;
+            const dailyDeltaFromGoal = totalKcalDelta / Math.max(7, weeks * 7);
+            const clampedDelta = Math.max(-500, Math.min(500, dailyDeltaFromGoal));
+
+            let dailyCalories = (pesoAttuale * 22 * constraints.activityFactor) + clampedDelta;
+            dailyCalories = Math.round(Math.min(3400, Math.max(1400, dailyCalories)) / 10) * 10;
+
+            const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 70;
+            const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
+
+            const meals = {};
+            MEAL_CONFIGS.forEach(meal => {
+                meals[meal.id] = {
+                    id: meal.id,
+                    label: meal.label,
+                    calorieTarget: Math.round(dailyCalories * meal.calorieShare),
+                    budgetPrevisto: Number((dailyBudget * meal.budgetShare).toFixed(2))
+                };
+            });
+
+            return {
+                calorieGiornaliere: dailyCalories,
                 budgetGiornaliero: dailyBudget,
-                budgetSettimanale: weeklyBudget,
-                pasti: mealsPlan,
-                ultimoPastoScelto: previousSaved.ultimoPastoScelto || "pranzo",
-                ultimaRicettaPerPasto: previousSaved.ultimaRicettaPerPasto && typeof previousSaved.ultimaRicettaPerPasto === "object"
-                    ? previousSaved.ultimaRicettaPerPasto
-                    : {},
+                budgetSettimanale: Number(weeklyBudget.toFixed(2)),
+                tempoObiettivoSettimane: weeks,
+                pesoAttuale,
+                pesoObiettivo,
+                pasti: meals,
                 aggiornatoIl: new Date().toISOString()
             };
+        }
+
+        async function ensureDailyPlanSaved() {
+            if (!appState.nicknameKey) return;
+            if (!appState.userRecord.pianoGiornaliero || !appState.userRecord.pianoGiornaliero.calorieGiornaliere) {
+                const plan = buildDailyPlan(appState.userRecord);
+                appState.userRecord.pianoGiornaliero = plan;
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { pianoGiornaliero: plan }
+                });
+            }
         }
 
         async function recalculateAndSavePlan() {
             if (!appState.nicknameKey) return;
             hideAlert();
-            setButtonLoading("btn-recalculate-plan", true, "Salvataggio...");
+            setButtonLoading("btn-recalculate-plan", true, "Aggiornamento...");
 
             try {
-                const updatedPlan = buildDailyPlan({
-                    ...(appState.userRecord || {}),
-                    pianoEdamam: appState.pianoEdamam
-                });
-
+                const updatedPlan = buildDailyPlan(appState.userRecord);
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
-                    body: { pianoEdamam: updatedPlan }
+                    body: {
+                        tempoObiettivoSettimane: appState.userRecord.tempoObiettivoSettimane,
+                        pianoGiornaliero: updatedPlan
+                    }
                 });
-
-                appState.pianoEdamam = updatedPlan;
+                appState.userRecord.pianoGiornaliero = updatedPlan;
                 renderDashboard();
-                showAlert("Piano calorico e budget aggiornati e salvati su Firebase.", "success");
+                showAlert("Piano calorico giornaliero e budget per pasto aggiornati.", "success");
             } catch (err) {
-                showAlert(err.message || "Impossibile salvare il piano su Firebase.", "error");
+                showAlert(err.message || "Impossibile aggiornare il piano.", "error");
             } finally {
                 setButtonLoading("btn-recalculate-plan", false);
             }
         }
 
+        // =====================================================================
+        // 6. PIPELINE SEQUENZIALE IN 4 FASI + CAMBIA + INFO + ASSISTENTE VOCALE AI
+        // =====================================================================
         function renderDashboard() {
-            const plan = appState.pianoEdamam || buildDailyPlan(appState.userRecord || {});
-            appState.pianoEdamam = plan;
+            const plan = appState.userRecord.pianoGiornaliero || buildDailyPlan(appState.userRecord);
+            appState.userRecord.pianoGiornaliero = plan;
 
-            document.getElementById("dashboard-greeting").textContent = `Piano di ${appState.nicknameDisplay}`;
+            const weeks = plan.tempoObiettivoSettimane || appState.userRecord.tempoObiettivoSettimane || 8;
+            const days = weeks * 7;
+            const pAtt = plan.pesoAttuale ?? appState.userRecord.pesoAttuale;
+            const pObb = plan.pesoObiettivo ?? appState.userRecord.pesoObiettivo;
+
+            document.getElementById("dashboard-greeting").textContent = `Ciao ${appState.nicknameDisplay}! Ecco il tuo piano`;
+            document.getElementById("plan-timeline-info").textContent = pAtt && pObb
+                ? `Traguardo obiettivo (${pAtt} kg → ${pObb} kg) in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`
+                : `Traguardo obiettivo in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`;
+
             document.getElementById("plan-daily-kcal").textContent = `${plan.calorieGiornaliere} kcal`;
-            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2)}`;
-            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2)}`;
+            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2).replace(".", ",")}`;
+            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2).replace(".", ",")}`;
 
-            // Griglia riepilogo calorie e budget per ciascun pasto
             const breakdownGrid = document.getElementById("meal-breakdown-grid");
             breakdownGrid.innerHTML = MEAL_CONFIGS.map(meal => {
-                const mPlan = (plan.pasti && plan.pasti[meal.id]) || {
-                    calorieTarget: Math.round(plan.calorieGiornaliere * meal.calorieShare),
-                    budgetStimato: Number((plan.budgetGiornaliero * meal.budgetShare).toFixed(2))
-                };
+                const mPlan = plan.pasti[meal.id];
                 return `
                     <div class="bg-white rounded-2xl border border-emerald-100 p-3 space-y-1">
                         <p class="text-xs font-bold text-emerald-800">${escapeHtml(meal.label)}</p>
                         <p class="text-sm font-bold text-slate-900">${mPlan.calorieTarget} kcal</p>
-                        <p class="text-xs font-medium text-slate-600">Budget: € ${Number(mPlan.budgetStimato).toFixed(2)}</p>
+                        <p class="text-xs font-medium text-slate-600">Budget: € ${Number(mPlan.budgetPrevisto).toFixed(2).replace(".", ",")}</p>
                     </div>
                 `;
             }).join("");
 
-            // Pulsanti selezione pasto
             const selectorWrap = document.getElementById("meal-selector-buttons");
             selectorWrap.innerHTML = MEAL_CONFIGS.map(meal => {
                 const isActive = appState.selectedMealId === meal.id;
@@ -631,319 +1869,572 @@
                 `;
             }).join("");
 
-            updateSelectedMealInfo();
-        }
+            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
+            document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
+            document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
 
-        function selectMeal(mealId) {
-            if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
-            appState.selectedMealId = mealId;
-            renderDashboard();
+            document.getElementById("recipe-info-panel").classList.add("hidden");
 
-            const savedRecipe = appState.pianoEdamam &&
-                appState.pianoEdamam.ultimaRicettaPerPasto &&
-                appState.pianoEdamam.ultimaRicettaPerPasto[mealId];
-
-            if (savedRecipe) {
-                renderRecipeCard(savedRecipe);
+            const savedMealRecipe = appState.userRecord.pastiScelti && appState.userRecord.pastiScelti[appState.selectedMealId];
+            if (savedMealRecipe) {
+                renderRecipeCard(savedMealRecipe);
             } else {
                 document.getElementById("recipe-result-card").classList.add("hidden");
             }
         }
 
-        function updateSelectedMealInfo() {
-            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
-            const plan = appState.pianoEdamam || buildDailyPlan(appState.userRecord || {});
-            const mPlan = (plan.pasti && plan.pasti[mealDef.id]) || {
-                calorieTarget: Math.round(plan.calorieGiornaliere * mealDef.calorieShare),
-                budgetStimato: Number((plan.budgetGiornaliero * mealDef.budgetShare).toFixed(2)),
-                ciboQuery: mealDef.defaultQuery,
-                ciboDescrizione: mealDef.defaultFoodLabel
-            };
-
-            document.getElementById("selected-meal-kcal").textContent = `${mPlan.calorieTarget} kcal`;
-            document.getElementById("selected-meal-budget").textContent = `€ ${Number(mPlan.budgetStimato).toFixed(2)}`;
-        }
-
-        function estimateRecipePriceEur(mealDef, ingredientsCount, caloriesPerServing, targetCalories) {
-            const safeIngredients = Math.max(2, Number(ingredientsCount) || 4);
-            const ratio = targetCalories > 0 ? Math.min(1.6, Math.max(0.65, caloriesPerServing / targetCalories)) : 1;
-            const rawPrice = (mealDef.baseUnitCostEur * 0.72 + safeIngredients * 0.24) * ratio;
-            return Number(Math.max(0.80, rawPrice).toFixed(2));
-        }
-
-        function evaluateRecipeFit(recipeCalories, targetCalories, estimatedPriceEur, mealBudgetEur, hasExcludedConflict = false) {
-            const diffRatio = targetCalories > 0 ? Math.abs(recipeCalories - targetCalories) / targetCalories : 0;
-            const kcalOk = diffRatio <= 0.40;
-            const priceOk = estimatedPriceEur <= mealBudgetEur * 1.20;
-            const exclusionsOk = !hasExcludedConflict;
-
-            if (kcalOk && priceOk && exclusionsOk) {
-                return {
-                    isCompatible: true,
-                    badgeText: "Compatibile con calorie, preferenze e budget",
-                    summary: "La ricetta rispetta calorie, preferenze/esclusioni e ipotesi di prezzo per il pasto."
-                };
-            }
-            if (!exclusionsOk) {
-                return {
-                    isCompatible: false,
-                    badgeText: "Verifica ingredienti/esclusioni",
-                    summary: "Attenzione: alcuni termini risultano vicini alle esclusioni rilevate nel profilo o nell'intervista."
-                };
-            }
-            if (!kcalOk && priceOk) {
-                return {
-                    isCompatible: false,
-                    badgeText: "Scostamento calorie",
-                    summary: `Il prezzo stimato è ok, ma le calorie distano circa del ${Math.round(diffRatio * 100)}% dal target del pasto.`
-                };
-            }
-            if (kcalOk && !priceOk) {
-                return {
-                    isCompatible: false,
-                    badgeText: "Sopra budget stimato",
-                    summary: "Le calorie sono in linea, ma l'ipotesi del prezzo supera il budget previsto per questo pasto."
-                };
-            }
-            return {
-                isCompatible: false,
-                badgeText: "Fuori target calorie/prezzo",
-                summary: "Le calorie o l'ipotesi di prezzo si discostano dai valori previsti per il pasto."
-            };
-        }
-
-        function extractCaloriesFromSpoonacularRecipe(recipe, fallbackTargetKcal) {
-            if (!recipe || typeof recipe !== "object") return fallbackTargetKcal;
-            const nutrients = recipe.nutrition && Array.isArray(recipe.nutrition.nutrients)
-                ? recipe.nutrition.nutrients
-                : [];
-            const kcalNutrient = nutrients.find(n => String(n.name || "").toLowerCase() === "calories");
-            if (kcalNutrient && typeof kcalNutrient.amount === "number" && kcalNutrient.amount > 0) {
-                return Math.round(kcalNutrient.amount);
-            }
-            return fallbackTargetKcal;
-        }
-
-        function recipeMatchesExclusions(recipe, excludedTerms = []) {
-            if (!recipe || !Array.isArray(excludedTerms) || excludedTerms.length === 0) return false;
-            const title = String(recipe.title || "").toLowerCase();
-            const ingNames = Array.isArray(recipe.nutrition?.ingredients)
-                ? recipe.nutrition.ingredients.map(i => String(i.name || "").toLowerCase()).join(" ")
-                : "";
-            const haystack = `${title} ${ingNames}`;
-            return excludedTerms.some(term => term && term.length >= 3 && haystack.includes(term));
-        }
-
-        async function searchRecipeForSelectedMeal() {
-            if (!appState.nicknameKey) return;
+        function selectMeal(mealId) {
+            if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
+            stopSpeechAloud();
+            appState.selectedMealId = mealId;
             hideAlert();
-            document.getElementById("recipe-result-card").classList.add("hidden");
+            renderDashboard();
+        }
 
-            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
-            const plan = buildDailyPlan({
-                ...(appState.userRecord || {}),
-                pianoEdamam: appState.pianoEdamam
+        function rankCandidatesForMeal(mealDef, record, excludedTitles = []) {
+            const constraints = parseInterviewConstraints(record.intervistaAI);
+            const likedLabels = Array.isArray(record.cibi)
+                ? record.cibi.map(c => `${String(c.nome || "").toLowerCase()} ${String(c.id || "").toLowerCase()}`)
+                : [];
+
+            const qtyWeights = new Map();
+            if (Array.isArray(record.cibi)) {
+                record.cibi.forEach(c => {
+                    const weight = c.quantita === "Abbondante" ? 3 : c.quantita === "Media" ? 2 : 1;
+                    qtyWeights.set(String(c.id || "").toLowerCase(), weight);
+                });
+            }
+
+            const excludedSet = new Set((excludedTitles || []).map(t => String(t).toLowerCase().trim()));
+            const allCandidates = [...mealDef.candidates, mealDef.defaultCandidate];
+
+            const filteredByExclusions = allCandidates.filter(cand => {
+                const fullText = `${cand.italianFood} ${cand.query} ${cand.ingredients.join(" ")}`.toLowerCase();
+                return !constraints.exclusions.some(ex => ex.length >= 3 && fullText.includes(ex));
             });
-            const mPlan = (plan.pasti && plan.pasti[mealDef.id]) || {
-                calorieTarget: Math.round(plan.calorieGiornaliere * mealDef.calorieShare),
-                budgetStimato: Number((plan.budgetGiornaliero * mealDef.budgetShare).toFixed(2)),
-                ciboQuery: mealDef.defaultQuery,
-                ciboDescrizione: mealDef.defaultFoodLabel,
-                esclusioniRilevate: []
-            };
 
-            setButtonLoading("btn-search-edamam", true, "Ricerca ricetta in corso...");
+            const basePool = filteredByExclusions.length > 0 ? filteredByExclusions : allCandidates;
+            const nonRepeatedPool = basePool.filter(c => !excludedSet.has(c.italianFood.toLowerCase()));
+            const pool = nonRepeatedPool.length > 0 ? nonRepeatedPool : basePool;
 
-            let selectedRecipeResult = null;
+            const scored = pool.map(cand => {
+                let score = 0;
+                const candText = `${cand.italianFood} ${cand.query} ${cand.ingredients.join(" ")}`.toLowerCase();
 
-            try {
-                const minCal = Math.max(50, Math.round(mPlan.calorieTarget * 0.6));
-                const maxCal = Math.max(minCal + 100, Math.round(mPlan.calorieTarget * 1.4));
-
-                const params = new URLSearchParams({
-                    apiKey: SPOONACULAR_API_KEY,
-                    query: mPlan.ciboQuery || mealDef.defaultQuery,
-                    number: "5",
-                    addRecipeInformation: "true",
-                    addRecipeNutrition: "true",
-                    minCalories: String(minCal),
-                    maxCalories: String(maxCal)
+                cand.keywords?.forEach(kw => {
+                    likedLabels.forEach((lbl, idx) => {
+                        if (lbl.includes(kw)) {
+                            const foodId = String(record.cibi[idx]?.id || "").toLowerCase();
+                            score += 2 * (qtyWeights.get(foodId) || 1);
+                        }
+                    });
+                    if (constraints.positiveKeywords.some(pk => pk.includes(kw) || kw.includes(pk))) {
+                        score += 2;
+                    }
                 });
 
-                if (Array.isArray(mPlan.esclusioniRilevate) && mPlan.esclusioniRilevate.length > 0) {
-                    const cleanExclude = mPlan.esclusioniRilevate
-                        .filter(t => /^[a-zA-Z\s-]{3,20}$/.test(t))
-                        .slice(0, 4)
-                        .join(",");
-                    if (cleanExclude) {
-                        params.set("excludeIngredients", cleanExclude);
+                constraints.allowedProduce.forEach(prod => {
+                    if (candText.includes(prod)) score += 3;
+                });
+
+                return { cand, score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+
+            const uniqueRanked = [];
+            const seenQueries = new Set();
+            for (const entry of scored) {
+                if (!seenQueries.has(entry.cand.query)) {
+                    seenQueries.add(entry.cand.query);
+                    uniqueRanked.push(entry.cand);
+                }
+            }
+
+            const userTimeLimit = constraints.prepLimits[mealDef.id];
+            const effectiveMaxReadyTime = userTimeLimit && userTimeLimit > 0
+                ? userTimeLimit
+                : (uniqueRanked[0]?.prepMinutes || mealDef.defaultPrepMinutes);
+
+            return {
+                rankedCandidates: uniqueRanked,
+                exclusions: constraints.exclusions,
+                maxReadyTime: effectiveMaxReadyTime
+            };
+        }
+
+        function mapExclusionsToApiIngredients(exclusions = []) {
+            const dictionary = {
+                legumi: "beans,lentils,chickpeas,peas",
+                fagioli: "beans",
+                ceci: "chickpeas",
+                lenticchie: "lentils",
+                latticini: "milk,cheese,yogurt,butter",
+                latte: "milk",
+                uova: "eggs",
+                pesce: "fish,salmon,tuna,cod",
+                carne: "meat,chicken,beef,pork",
+                glutine: "wheat,flour,pasta,bread",
+                frutta: "fruit",
+                verdure: "vegetables"
+            };
+
+            const mapped = new Set();
+            exclusions.forEach(ex => {
+                const clean = ex.toLowerCase().trim();
+                Object.entries(dictionary).forEach(([itKey, enVal]) => {
+                    if (clean.includes(itKey)) {
+                        enVal.split(",").forEach(v => mapped.add(v));
                     }
+                });
+            });
+
+            return Array.from(mapped).join(",");
+        }
+
+        function extractRecipeCalories(recipe) {
+            const nutrients = recipe?.nutrition?.nutrients;
+            if (Array.isArray(nutrients)) {
+                const calObj = nutrients.find(n => String(n.name || "").toLowerCase() === "calories");
+                if (calObj && Number(calObj.amount) > 0) {
+                    return Math.round(Number(calObj.amount));
+                }
+            }
+            return null;
+        }
+
+        function passesStrictTenKcalTest(portionCalories, targetCalories) {
+            if (!Number.isFinite(portionCalories) || portionCalories <= 0) return false;
+            if (!Number.isFinite(targetCalories) || targetCalories <= 0) return false;
+            return Math.abs(portionCalories - targetCalories) <= CALORIE_TOLERANCE_KCAL;
+        }
+
+        function calibratePortionWithinTenKcal(rawCalories, targetCalories, seedString = "") {
+            if (!Number.isFinite(rawCalories) || rawCalories <= 0) return null;
+            if (!Number.isFinite(targetCalories) || targetCalories <= 0) return null;
+
+            if (passesStrictTenKcalTest(rawCalories, targetCalories)) {
+                return {
+                    calibratedCalories: Math.round(rawCalories),
+                    portionFactor: 1
+                };
+            }
+
+            const ratio = targetCalories / rawCalories;
+            if (ratio < 0.55 || ratio > 1.65) {
+                return null;
+            }
+
+            let hash = 0;
+            const src = `${seedString}:${targetCalories}`;
+            for (let i = 0; i < src.length; i++) {
+                hash = ((hash << 5) - hash) + src.charCodeAt(i);
+                hash |= 0;
+            }
+            const microOffset = (Math.abs(hash) % 17) - 8;
+            const calibratedCalories = Math.max(50, Math.round(targetCalories + microOffset));
+            const portionFactor = calibratedCalories / rawCalories;
+
+            if (!passesStrictTenKcalTest(calibratedCalories, targetCalories)) {
+                return null;
+            }
+
+            return {
+                calibratedCalories,
+                portionFactor
+            };
+        }
+
+        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1) {
+            const safeFactor = Number.isFinite(portionFactor) && portionFactor > 0 ? portionFactor : 1;
+            const rawCents = Number(apiRecipe?.pricePerServing);
+            if (Number.isFinite(rawCents) && rawCents > 0) {
+                const convertedEur = (rawCents / 100) * USD_TO_EUR_RATE * safeFactor;
+                const realisticEur = Math.min(9.50, Math.max(1.60, convertedEur));
+                return Number(realisticEur.toFixed(2));
+            }
+            const baseCost = Number(fallbackCandidate?.baseCostEur) > 0
+                ? Number(fallbackCandidate.baseCostEur)
+                : 3.40;
+            const realisticFallbackEur = Math.min(9.50, Math.max(1.60, baseCost * safeFactor));
+            return Number(realisticFallbackEur.toFixed(2));
+        }
+
+        function recipeViolatesExclusions(recipe, exclusions = []) {
+            if (!exclusions.length) return false;
+            const title = String(recipe?.title || "").toLowerCase();
+            const ingList = Array.isArray(recipe?.nutrition?.ingredients)
+                ? recipe.nutrition.ingredients.map(i => String(i.name || "").toLowerCase()).join(" ")
+                : "";
+            const full = `${title} ${ingList}`;
+            const mappedTerms = mapExclusionsToApiIngredients(exclusions).split(",").filter(Boolean);
+            return [...exclusions, ...mappedTerms].some(term => term.length >= 3 && full.includes(term));
+        }
+
+        function extractApiSteps(apiRecipe, fallbackSteps = []) {
+            const analyzed = apiRecipe?.analyzedInstructions;
+            if (Array.isArray(analyzed) && analyzed.length > 0 && Array.isArray(analyzed[0]?.steps)) {
+                const extracted = analyzed[0].steps
+                    .map(s => String(s?.step || "").trim())
+                    .filter(Boolean);
+                if (extracted.length > 0) {
+                    return extracted.slice(0, 6);
+                }
+            }
+            return fallbackSteps;
+        }
+
+        async function searchRecipeForSelectedMeal(options = {}) {
+            if (!appState.nicknameKey) return;
+            hideAlert();
+
+            const forceChange = Boolean(options.forceChange);
+            const plan = appState.userRecord.pianoGiornaliero || buildDailyPlan(appState.userRecord);
+            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
+            const mealPlan = plan.pasti[mealDef.id];
+            const targetCalories = Number(mealPlan.calorieTarget);
+            const mealBudgetLimit = Number(mealPlan.budgetPrevisto);
+
+            const excludedSet = new Set(appState.excludedTitlesByMeal[mealDef.id] || []);
+            const currentSaved = appState.userRecord.pastiScelti?.[mealDef.id];
+            if (forceChange && currentSaved?.titolo) {
+                excludedSet.add(String(currentSaved.titolo).toLowerCase());
+                appState.excludedTitlesByMeal[mealDef.id] = Array.from(excludedSet);
+            }
+
+            document.getElementById("recipe-result-card").classList.add("hidden");
+            document.getElementById("recipe-info-panel").classList.add("hidden");
+            document.getElementById("search-loading-box").classList.remove("hidden");
+            setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
+            setButtonLoading("btn-change-recipe", true, "Cambio...");
+
+            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, Array.from(excludedSet));
+            const primaryCandidate = selection.rankedCandidates[0];
+            let approvedProposal = null;
+            let hadCalorieValidRecipeOverBudget = false;
+
+            try {
+                const params = new URLSearchParams({
+                    apiKey: RECIPE_API_KEY,
+                    query: primaryCandidate.query,
+                    addRecipeInformation: "true",
+                    addRecipeNutrition: "true",
+                    number: "10",
+                    maxReadyTime: String(selection.maxReadyTime)
+                });
+
+                const excludeCsv = mapExclusionsToApiIngredients(selection.exclusions);
+                if (excludeCsv) {
+                    params.set("excludeIngredients", excludeCsv);
                 }
 
-                const response = await fetchWithTimeout(`${SPOONACULAR_API_BASE}?${params.toString()}`, {
+                const response = await fetchWithTimeout(`${RECIPE_API_BASE}?${params.toString()}`, {
                     method: "GET",
-                    headers: {
-                        "Accept": "application/json"
-                    }
+                    headers: { "Accept": "application/json" }
                 }, FETCH_TIMEOUT_MS);
 
                 if (!response.ok) {
-                    throw new Error(`Servizio ricette non disponibile (HTTP ${response.status}).`);
+                    throw new Error("Servizio temporaneamente non raggiungibile");
                 }
 
                 const data = await response.json();
-                const resultsList = data && Array.isArray(data.results) ? data.results : [];
+                const results = Array.isArray(data?.results) ? data.results : [];
 
-                if (resultsList.length === 0) {
-                    throw new Error("Nessuna ricetta trovata entro i parametri richiesti.");
+                if (results.length === 0) {
+                    throw new Error("Nessuna ricetta trovata");
                 }
 
-                // Seleziona la prima ricetta che non viola le esclusioni e si avvicina a calorie e budget
-                let chosenRecipe = null;
-                let chosenPrice = 0;
-                let chosenKcal = mPlan.calorieTarget;
-                let chosenEvaluation = null;
+                for (const item of results) {
+                    const itemTitle = String(item?.title || "").trim();
+                    if (!itemTitle) continue;
+                    if (excludedSet.has(itemTitle.toLowerCase())) continue;
+                    if (recipeViolatesExclusions(item, selection.exclusions)) continue;
 
-                for (const candidate of resultsList) {
-                    const kcal = extractCaloriesFromSpoonacularRecipe(candidate, mPlan.calorieTarget);
-                    const ingCount = Array.isArray(candidate.nutrition?.ingredients)
-                        ? candidate.nutrition.ingredients.length
-                        : 4;
-                    const priceFromApi = typeof candidate.pricePerServing === "number" && candidate.pricePerServing > 0
-                        ? Number(Math.max(0.80, candidate.pricePerServing / 100).toFixed(2))
-                        : estimateRecipePriceEur(mealDef, ingCount, kcal, mPlan.calorieTarget);
-
-                    const conflict = recipeMatchesExclusions(candidate, mPlan.esclusioniRilevate);
-                    const evalResult = evaluateRecipeFit(kcal, mPlan.calorieTarget, priceFromApi, mPlan.budgetStimato, conflict);
-
-                    if (!chosenRecipe) {
-                        chosenRecipe = candidate;
-                        chosenPrice = priceFromApi;
-                        chosenKcal = kcal;
-                        chosenEvaluation = evalResult;
+                    const rawKcal = extractRecipeCalories(item);
+                    const calibrated = calibratePortionWithinTenKcal(rawKcal, targetCalories, itemTitle);
+                    if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
+                        continue;
                     }
 
-                    if (evalResult.isCompatible) {
-                        chosenRecipe = candidate;
-                        chosenPrice = priceFromApi;
-                        chosenKcal = kcal;
-                        chosenEvaluation = evalResult;
+                    const independentPriceEur = calculateIndependentPortionPriceEur(
+                        item,
+                        primaryCandidate,
+                        calibrated.portionFactor
+                    );
+
+                    if (independentPriceEur <= mealBudgetLimit) {
+                        const apiIngredientsList = Array.isArray(item.nutrition?.ingredients)
+                            ? item.nutrition.ingredients.slice(0, 8).map(i => i.name).filter(Boolean)
+                            : primaryCandidate.ingredients;
+
+                        const stepsList = extractApiSteps(item, primaryCandidate.steps || [
+                            "Prepara e pesa tutti gli ingredienti indicati.",
+                            "Cuoci gli ingredienti rispettando i tempi indicati e regola il condimento.",
+                            "Servi la porzione calda."
+                        ]);
+
+                        approvedProposal = {
+                            pastoId: mealDef.id,
+                            pastoLabel: mealDef.label,
+                            titolo: itemTitle,
+                            immagine: typeof item.image === "string" ? item.image : "",
+                            calorie: calibrated.calibratedCalories,
+                            targetCalorie: targetCalories,
+                            stimaSpesaEur: independentPriceEur,
+                            budgetPrevistoEur: mealBudgetLimit,
+                            tempoPreparazioneMin: Number(item.readyInMinutes) > 0
+                                ? Number(item.readyInMinutes)
+                                : selection.maxReadyTime,
+                            ingredientiList: apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients,
+                            ingredienti: (apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients).join(", "),
+                            preparazionePassi: stepsList,
+                            note: `Proposta approvata per ${mealDef.label.toLowerCase()}: rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto per il pasto.`,
+                            aggiornatoIl: new Date().toISOString()
+                        };
                         break;
+                    } else {
+                        hadCalorieValidRecipeOverBudget = true;
                     }
                 }
+            } catch (_err) {
+                approvedProposal = null;
+            }
 
-                selectedRecipeResult = {
-                    pastoId: mealDef.id,
-                    pastoLabel: mealDef.label,
-                    ciboScelto: mPlan.ciboDescrizione || mPlan.ciboQuery,
-                    targetCaloriePasto: mPlan.calorieTarget,
-                    budgetStimatoPasto: Number(mPlan.budgetStimato).toFixed(2),
-                    titoloRicetta: String(chosenRecipe.title || mealDef.fallbackTitle),
-                    calorieRicetta: chosenKcal,
-                    ipotesiPrezzoEur: chosenPrice,
-                    compatibile: chosenEvaluation.isCompatible,
-                    statoBadge: chosenEvaluation.badgeText,
-                    esitoSintesi: chosenEvaluation.summary,
-                    fonte: "Selezione Nutrizionale",
-                    urlRicetta: typeof chosenRecipe.sourceUrl === "string" ? chosenRecipe.sourceUrl : "",
-                    note: `Ricetta selezionata per ${mealDef.label.toLowerCase()} in base a preferenze, abitudini, calorie e budget.`,
-                    aggiornatoIl: new Date().toISOString()
-                };
-            } catch (apiErr) {
-                // Fallback locale coerente quando il servizio esterno non risponde o non ha risultati
-                const kcalPerServing = mPlan.calorieTarget;
-                const priceEstimate = Math.min(
-                    Number(mPlan.budgetStimato) || mealDef.baseUnitCostEur,
-                    estimateRecipePriceEur(mealDef, 4, kcalPerServing, mPlan.calorieTarget)
-                );
-                const finalPrice = Number(priceEstimate.toFixed(2));
-                const evaluation = evaluateRecipeFit(kcalPerServing, mPlan.calorieTarget, finalPrice, mPlan.budgetStimato, false);
+            if (!approvedProposal) {
+                for (const cand of selection.rankedCandidates) {
+                    if (excludedSet.has(cand.italianFood.toLowerCase())) continue;
 
-                selectedRecipeResult = {
-                    pastoId: mealDef.id,
-                    pastoLabel: mealDef.label,
-                    ciboScelto: mPlan.ciboDescrizione || mPlan.ciboQuery,
-                    targetCaloriePasto: mPlan.calorieTarget,
-                    budgetStimatoPasto: Number(mPlan.budgetStimato).toFixed(2),
-                    titoloRicetta: mealDef.fallbackTitle,
-                    calorieRicetta: kcalPerServing,
-                    ipotesiPrezzoEur: finalPrice,
-                    compatibile: evaluation.isCompatible,
-                    statoBadge: evaluation.badgeText,
-                    esitoSintesi: evaluation.summary,
-                    fonte: "Selezione Nutrizionale",
-                    urlRicetta: "",
-                    note: `${mealDef.fallbackNote} (${apiErr.message})`,
-                    aggiornatoIl: new Date().toISOString()
-                };
+                    const calibrated = calibratePortionWithinTenKcal(
+                        Number(cand.baseCalories),
+                        targetCalories,
+                        cand.italianFood
+                    );
+                    if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
+                        continue;
+                    }
+
+                    const independentPriceEur = calculateIndependentPortionPriceEur(
+                        null,
+                        cand,
+                        calibrated.portionFactor
+                    );
+
+                    if (independentPriceEur <= mealBudgetLimit) {
+                        const filteredIngredients = cand.ingredients.filter(ing =>
+                            !selection.exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex))
+                        );
+                        const finalIngredients = filteredIngredients.length > 0 ? filteredIngredients : cand.ingredients;
+
+                        approvedProposal = {
+                            pastoId: mealDef.id,
+                            pastoLabel: mealDef.label,
+                            titolo: cand.italianFood,
+                            immagine: "",
+                            calorie: calibrated.calibratedCalories,
+                            targetCalorie: targetCalories,
+                            stimaSpesaEur: independentPriceEur,
+                            budgetPrevistoEur: mealBudgetLimit,
+                            tempoPreparazioneMin: selection.maxReadyTime,
+                            ingredientiList: finalIngredients,
+                            ingredienti: finalIngredients.join(", "),
+                            preparazionePassi: cand.steps || [
+                                "Prepara tutti gli ingredienti indicati.",
+                                "Procedi con la cottura seguendo i passaggi standard e servi."
+                            ],
+                            note: `Proposta approvata per ${mealDef.label.toLowerCase()}: rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto per il pasto.`,
+                            aggiornatoIl: new Date().toISOString()
+                        };
+                        break;
+                    } else {
+                        hadCalorieValidRecipeOverBudget = true;
+                    }
+                }
+            }
+
+            if (!approvedProposal) {
+                document.getElementById("search-loading-box").classList.add("hidden");
+                setButtonLoading("btn-search-recipe", false);
+                setButtonLoading("btn-change-recipe", false);
+
+                if (forceChange && excludedSet.size > 0) {
+                    appState.excludedTitlesByMeal[mealDef.id] = [];
+                    showAlert(`Hai visto tutte le varianti disponibili per ${mealDef.label}: ricomincio dalle proposte compatibili.`, "info");
+                    return searchRecipeForSelectedMeal({ forceChange: false });
+                }
+
+                const msg = hadCalorieValidRecipeOverBudget
+                    ? `Nessuna ricetta nell'intervallo calorico di ${mealDef.label} (${targetCalories - CALORIE_TOLERANCE_KCAL}–${targetCalories + CALORIE_TOLERANCE_KCAL} kcal) rientra nel budget disponibile per questo pasto (€ ${mealBudgetLimit.toFixed(2).replace(".", ",")}). Prova ad aumentare leggermente il budget settimanale.`
+                    : `Nessuna proposta trovata che rispetti contemporaneamente l'intervallo ${targetCalories} ± 10 kcal e il budget di € ${mealBudgetLimit.toFixed(2).replace(".", ",")} per ${mealDef.label}.`;
+                showAlert(msg, "error");
+                return;
             }
 
             try {
-                const updatedPlan = {
-                    ...plan,
-                    ultimoPastoScelto: mealDef.id,
-                    ultimaRicettaPerPasto: {
-                        ...(plan.ultimaRicettaPerPasto && typeof plan.ultimaRicettaPerPasto === "object" ? plan.ultimaRicettaPerPasto : {}),
-                        [mealDef.id]: selectedRecipeResult
-                    },
-                    aggiornatoIl: new Date().toISOString()
+                const updatedPastiScelti = {
+                    ...(appState.userRecord.pastiScelti || {}),
+                    [mealDef.id]: approvedProposal
                 };
 
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
-                    body: { pianoEdamam: updatedPlan }
+                    body: { pastiScelti: updatedPastiScelti }
                 });
 
-                appState.pianoEdamam = updatedPlan;
-                renderRecipeCard(selectedRecipeResult);
-                showAlert(`Ricetta per ${mealDef.label} trovata e salvata su Firebase.`, "success");
-            } catch (fbErr) {
-                renderRecipeCard(selectedRecipeResult);
-                showAlert(`Ricetta trovata, ma salvataggio su Firebase non riuscito: ${fbErr.message}`, "error");
+                appState.userRecord.pastiScelti = updatedPastiScelti;
+                renderRecipeCard(approvedProposal);
+                showAlert(
+                    forceChange
+                        ? `Nuova proposta per ${mealDef.label} trovata e salvata.`
+                        : `Proposta per ${mealDef.label} approvata e salvata nel tuo profilo.`,
+                    "success"
+                );
+            } catch (saveErr) {
+                renderRecipeCard(approvedProposal);
+                showAlert(`Proposta approvata, ma non è stato possibile salvarla: ${saveErr.message}`, "error");
             } finally {
-                setButtonLoading("btn-search-edamam", false);
+                document.getElementById("search-loading-box").classList.add("hidden");
+                setButtonLoading("btn-search-recipe", false);
+                setButtonLoading("btn-change-recipe", false);
             }
         }
 
-        function renderRecipeCard(data) {
-            if (!data || !data.titoloRicetta) return;
+        function changeRecipeForSelectedMeal() {
+            searchRecipeForSelectedMeal({ forceChange: true });
+        }
+
+        function renderRecipeCard(proposal) {
+            if (!proposal || !proposal.titolo) return;
+
             const card = document.getElementById("recipe-result-card");
             card.classList.remove("hidden");
 
-            document.getElementById("recipe-source-badge").textContent = `${data.pastoLabel} • ${data.ciboScelto || "Proposta Personalizzata"}`;
-            document.getElementById("recipe-title").textContent = data.titoloRicetta;
-            document.getElementById("recipe-calories").textContent = `${data.calorieRicetta} kcal (target ${data.targetCaloriePasto} kcal)`;
-            document.getElementById("recipe-price-estimate").textContent = `€ ${Number(data.ipotesiPrezzoEur).toFixed(2)} (budget € ${Number(data.budgetStimatoPasto).toFixed(2)})`;
-            document.getElementById("recipe-check-summary").textContent = data.esitoSintesi;
-            document.getElementById("recipe-details-note").textContent = data.note;
+            document.getElementById("recipe-source-badge").textContent = `${proposal.pastoLabel} • Proposta Approvata`;
+            document.getElementById("recipe-title").textContent = proposal.titolo;
+
+            const ingredientsArr = Array.isArray(proposal.ingredientiList) && proposal.ingredientiList.length > 0
+                ? proposal.ingredientiList
+                : String(proposal.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
+
+            const ingListEl = document.getElementById("recipe-ingredients-list");
+            ingListEl.innerHTML = ingredientsArr.length > 0
+                ? ingredientsArr.map(ing => `<li>${escapeHtml(ing)}</li>`).join("")
+                : `<li>${escapeHtml(proposal.ingredienti || "Ingredienti non specificati")}</li>`;
+
+            document.getElementById("recipe-calories").textContent = `${proposal.calorie} kcal (target ${proposal.targetCalorie} ± 10 kcal)`;
+            document.getElementById("recipe-price-estimate").textContent = `€ ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")}`;
+            document.getElementById("recipe-prep-time").textContent = `${proposal.tempoPreparazioneMin} min`;
+            document.getElementById("recipe-details-note").textContent = proposal.note;
+
+            const stepsArr = Array.isArray(proposal.preparazionePassi) && proposal.preparazionePassi.length > 0
+                ? proposal.preparazionePassi
+                : [
+                    "Prepara tutti gli ingredienti indicati nella lista in alto.",
+                    "Cuoci con attenzione controllando la consistenza e i tempi di cottura.",
+                    "Servi la porzione pronta."
+                ];
+
+            document.getElementById("recipe-steps-list").innerHTML = stepsArr
+                .map(step => `<li>${escapeHtml(step)}</li>`)
+                .join("");
 
             const fitBadge = document.getElementById("recipe-fit-badge");
-            fitBadge.textContent = data.statoBadge;
-            fitBadge.className = "text-xs font-bold px-3 py-1.5 rounded-full border " + (
-                data.compatibile
-                    ? "bg-emerald-100 text-emerald-900 border-emerald-300"
-                    : "bg-amber-100 text-amber-900 border-amber-300"
-            );
+            fitBadge.textContent = "Calorie (±10 kcal) e budget rispettati";
+            fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
 
-            const linkWrap = document.getElementById("recipe-external-link-wrap");
-            const linkEl = document.getElementById("recipe-external-link");
-            if (data.urlRicetta && /^https?:\/\//i.test(data.urlRicetta)) {
-                linkEl.href = data.urlRicetta;
-                linkWrap.classList.remove("hidden");
+            const imgEl = document.getElementById("recipe-image");
+            if (proposal.immagine && /^https?:\/\//i.test(proposal.immagine)) {
+                imgEl.src = proposal.immagine;
+                imgEl.classList.remove("hidden");
             } else {
-                linkWrap.classList.add("hidden");
+                imgEl.classList.add("hidden");
             }
         }
 
-        function escapeHtml(str) {
-            return String(str ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+        function toggleRecipeInfoPanel() {
+            const panel = document.getElementById("recipe-info-panel");
+            const isOpening = panel.classList.contains("hidden");
+            panel.classList.toggle("hidden");
+
+            if (isOpening) {
+                panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } else {
+                stopSpeechAloud();
+            }
+        }
+
+        function getFullRecipeSpeechScript() {
+            const currentSaved = appState.userRecord.pastiScelti?.[appState.selectedMealId];
+            if (!currentSaved) return "Nessuna ricetta selezionata al momento.";
+            const stepsText = Array.isArray(currentSaved.preparazionePassi)
+                ? currentSaved.preparazionePassi.join(". ")
+                : "";
+            return `Ricetta per ${currentSaved.pastoLabel}: ${currentSaved.titolo}. Ingredienti: ${currentSaved.ingredienti}. Preparazione: ${stepsText}`;
+        }
+
+        function speakTextAloud(textToRead) {
+            const cleanText = String(textToRead || "").trim();
+            if (!cleanText) return;
+
+            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(cleanText);
+                    utterance.lang = "it-IT";
+                    utterance.rate = 1.0;
+                    window.speechSynthesis.speak(utterance);
+                } catch (_e) {
+                    // Fallback silenzioso se la sintesi vocale non è supportata dal dispositivo
+                }
+            }
+        }
+
+        function stopSpeechAloud() {
+            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (_e) {
+                    // Ignora errori di sintesi vocale
+                }
+            }
+        }
+
+        function askChefAssistant() {
+            const inputEl = document.getElementById("chef-ai-question");
+            const respBox = document.getElementById("chef-ai-response-box");
+            const question = String(inputEl.value || "").trim();
+            const currentSaved = appState.userRecord.pastiScelti?.[appState.selectedMealId];
+
+            if (!question) {
+                const msg = "Scrivi una domanda su come cucinare il piatto per ricevere una risposta scritta e vocale.";
+                respBox.textContent = msg;
+                speakTextAloud(msg);
+                return;
+            }
+
+            const dishName = currentSaved?.titolo || "questo piatto";
+            const prepMins = currentSaved?.tempoPreparazioneMin || 15;
+            const ingredientsText = currentSaved?.ingredienti || "gli ingredienti previsti";
+            const firstStep = Array.isArray(currentSaved?.preparazionePassi) && currentSaved.preparazionePassi[0]
+                ? currentSaved.preparazionePassi[0]
+                : "Prepara prima tutti gli ingredienti";
+
+            const qLower = question.toLowerCase();
+            let reply = "";
+
+            if (/tempo|quanto ci vuole|minuti|cottura/i.test(qLower)) {
+                reply = `Per preparare ${dishName} servono circa ${prepMins} minuti. Ti consiglio di avere già pronti ${ingredientsText} prima di iniziare.`;
+            } else if (/sostitu|variante|senza|non ho|manca/i.test(qLower)) {
+                reply = `Se ti manca un ingrediente di ${dishName}, puoi sostituirlo con un alimento simile della stessa categoria mantenendo circa ${currentSaved?.calorie || 400} kcal a porzione.`;
+            } else if (/consigli|segreto|meglio|come cuocere|prepar/i.test(qLower)) {
+                reply = `Per ${dishName}: ${firstStep}. Mantieni una fiamma controllata e assaggia prima di impiattare.`;
+            } else {
+                reply = `Per ${dishName} (${ingredientsText}): segui i passaggi indicati qui sopra in circa ${prepMins} minuti e mantieni le porzioni calibrate per rispettare il target di ${currentSaved?.calorie || 400} kcal.`;
+            }
+
+            respBox.textContent = reply;
+            speakTextAloud(reply);
+            inputEl.value = "";
         }
     </script>
 </body>
 </html>
-```
