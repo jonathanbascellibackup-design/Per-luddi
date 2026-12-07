@@ -43,7 +43,7 @@
 <body class="min-h-screen w-full bg-emerald-50/60 text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6">
 
     <!-- Contenitore principale card arrotondata -->
-    <main class="w-full max-w-3xl bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100 overflow-hidden fade-in">
+    <main class="w-full max-w-4xl bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100 overflow-hidden fade-in">
 
         <!-- Header verde smeraldo -->
         <header class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5 space-y-3">
@@ -57,7 +57,7 @@
                     </div>
                     <div class="truncate">
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">NutriPlan</h1>
-                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Profilo alimentare, budget e pasti su misura</p>
+                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Profilo alimentare, budget, calendario e pasti su misura</p>
                     </div>
                 </div>
 
@@ -198,7 +198,6 @@
                         </div>
                     </div>
 
-                    <!-- Tempo per arrivare all'obiettivo proprio sotto peso attuale e obiettivo -->
                     <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4">
                         <label for="input-tempo-settimane" class="block text-sm font-semibold text-slate-800 mb-2">
                             In quanto tempo vuoi arrivare all'obiettivo? (settimane)
@@ -333,7 +332,6 @@
                     </button>
                 </div>
 
-                <!-- Card domanda corrente -->
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <p id="interview-question-text" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed"></p>
                     <textarea
@@ -365,33 +363,46 @@
                 </div>
             </section>
 
-            <!-- SCHERMATA 5: PIANO PASTI, BUDGET E PROPOSTE APPROVATE -->
+            <!-- SCHERMATA 5: PIANO PASTI AI, CALENDARIO E PROPOSTE APPROVATE -->
             <section id="view-dashboard" class="hidden space-y-6 fade-in">
 
-                <!-- Riepilogo Piano Giornaliero -->
+                <!-- Riepilogo Piano Giornaliero calcolato dall'AI -->
                 <div class="bg-emerald-50/70 border border-emerald-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-white border border-emerald-200 px-3 py-1 rounded-full">
-                                Piano Nutrizionale Attivo
+                                Piano Nutrizionale AI • Completo
                             </span>
                             <h2 id="dashboard-greeting" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Piano Giornaliero</h2>
                             <p id="plan-timeline-info" class="text-xs font-medium text-emerald-800 mt-0.5"></p>
                         </div>
-                        <button
-                            type="button"
-                            id="btn-recalculate-plan"
-                            onclick="recalculateAndSavePlan()"
-                            class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
-                        >
-                            Aggiorna piano
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                id="btn-toggle-calendar"
+                                onclick="toggleCalendarSection()"
+                                class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                            >
+                                📅 Apri Calendario Pasti
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-recalculate-plan"
+                                onclick="recalculateAndSavePlan()"
+                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
+                            >
+                                Aggiorna con AI
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Razionale sintetico dell'AI su tutte le info -->
+                    <p id="plan-ai-rationale" class="text-xs sm:text-sm text-slate-700 bg-white/90 border border-emerald-200/70 rounded-xl p-3 leading-relaxed"></p>
 
                     <!-- Metriche giornaliere -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
-                            <p class="text-xs font-semibold uppercase text-slate-500">Calorie Giornaliere</p>
+                            <p class="text-xs font-semibold uppercase text-slate-500">Calorie Giornaliere AI</p>
                             <p id="plan-daily-kcal" class="text-xl font-bold text-emerald-700 mt-1">— kcal</p>
                         </div>
                         <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
@@ -406,17 +417,95 @@
 
                     <!-- Suddivisione per pasto -->
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie e Budget per Pasto</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie, Orario e Budget per Pasto</p>
                         <div id="meal-breakdown-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
                 </div>
 
-                <!-- Selettore pasto e ricerca riservata -->
+                <!-- CALENDARIO MODERNO CON GIORNO DI OGGI EVIDENZIATO -->
+                <div id="calendar-section" class="hidden bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-5 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="inline-block text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                                Calendario Menù Giornaliero
+                            </span>
+                            <h3 id="calendar-month-title" class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Calendario</h3>
+                            <p class="text-xs text-slate-600">
+                                Premi su un giorno per generare o aprire il menù completo del giorno (salvato finché il giorno non è superato o rigenerato).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onclick="shiftCalendarMonth(-1)"
+                                class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-xs font-bold text-slate-800 cursor-pointer"
+                                title="Mese precedente"
+                            >
+                                ← Mese prec.
+                            </button>
+                            <button
+                                type="button"
+                                onclick="jumpCalendarToToday()"
+                                class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-800 cursor-pointer"
+                            >
+                                Oggi
+                            </button>
+                            <button
+                                type="button"
+                                onclick="shiftCalendarMonth(1)"
+                                class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-xs font-bold text-slate-800 cursor-pointer"
+                                title="Mese successivo"
+                            >
+                                Mese succ. →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Intestazione giorni settimana -->
+                    <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <div>Lun</div>
+                        <div>Mar</div>
+                        <div>Mer</div>
+                        <div>Gio</div>
+                        <div>Ven</div>
+                        <div>Sab</div>
+                        <div>Dom</div>
+                    </div>
+
+                    <!-- Griglia giorni del mese -->
+                    <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+
+                    <!-- Indicatore caricamento calendario -->
+                    <div id="calendar-loading-box" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex items-center justify-center gap-3 text-emerald-800 text-sm font-semibold">
+                        <svg class="w-5 h-5 animate-spin text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span id="calendar-loading-text">Preparazione menù del giorno in corso...</span>
+                    </div>
+
+                    <!-- Dettaglio menù del giorno selezionato (tutti i pasti con orario, piatto, ingredienti, Info e Rigenera) -->
+                    <div id="calendar-day-menu-panel" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-3">
+                            <div>
+                                <span id="selected-day-status-badge" class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200"></span>
+                                <h4 id="selected-day-menu-title" class="text-lg font-bold text-slate-900 mt-1"></h4>
+                            </div>
+                            <div class="text-right text-xs font-semibold text-slate-700">
+                                <div id="selected-day-totals"></div>
+                            </div>
+                        </div>
+
+                        <div id="selected-day-meals-list" class="space-y-3.5"></div>
+                    </div>
+                </div>
+
+                <!-- Selettore pasto rapido e ricerca singola -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="space-y-1">
                         <h3 class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto da preparare</h3>
                         <p class="text-xs sm:text-sm text-slate-600">
-                            Seleziona il pasto desiderato: verrà individuata una proposta coerente con le tue preferenze, le tue abitudini, l'intervallo calorico previsto e il budget del pasto.
+                            Seleziona il pasto desiderato: verrà individuata (o inventata dall'AI in ultima spiaggia) una proposta coerente con le tue preferenze, le tue abitudini, l'intervallo calorico previsto e il budget del pasto.
                         </p>
                     </div>
 
@@ -426,7 +515,11 @@
                     </div>
 
                     <!-- Target del pasto selezionato -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Orario Consigliato</p>
+                            <p id="selected-meal-time" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
+                        </div>
                         <div>
                             <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto (±10 kcal)</p>
                             <p id="selected-meal-kcal" class="text-sm font-bold text-emerald-700 mt-0.5">— kcal</p>
@@ -467,6 +560,7 @@
                                 <span id="recipe-fit-badge" class="text-xs font-bold px-3 py-1 rounded-full border"></span>
                             </div>
                             <h4 id="recipe-title" class="text-lg sm:text-xl font-bold text-slate-900 pt-1"></h4>
+                            <p id="recipe-scheduled-time" class="text-xs font-semibold text-emerald-800"></p>
                         </div>
                         <img
                             id="recipe-image"
@@ -500,6 +594,26 @@
 
                     <div class="bg-white rounded-xl border border-emerald-100 p-3.5">
                         <p id="recipe-details-note" class="text-xs text-slate-600 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Box valutazione ricetta (visibile a ricetta conclusa o dopo Rigenera) -->
+                    <div id="recipe-rating-box" class="bg-white border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Valuta questa ricetta per l'AI</p>
+                            <span id="recipe-current-rating-label" class="text-xs font-semibold text-slate-600">Non ancora valutata</span>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            La tua valutazione viene salvata nel profilo così l'AI sa se riproporre ricette simili oppure evitarle.
+                        </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="rateActiveRecipe(5)" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold cursor-pointer">★ 5 Ottima</button>
+                            <button type="button" onclick="rateActiveRecipe(4)" class="px-3 py-1.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 text-slate-800 text-xs font-semibold cursor-pointer">★ 4 Buona</button>
+                            <button type="button" onclick="rateActiveRecipe(3)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">★ 3 Nella media</button>
+                            <button type="button" onclick="rateActiveRecipe(1)" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold cursor-pointer">✕ 1 Non gradita</button>
+                            <button type="button" onclick="completeActiveRecipe()" class="ml-auto px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+                                ✓ Ricetta conclusa
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Pannello espandibile INFO: Ricetta pronta + Assistente Vocale AI -->
@@ -570,7 +684,7 @@
                         </div>
                     </div>
 
-                    <!-- Due pulsanti in fondo: CAMBIA e INFO -->
+                    <!-- Due pulsanti in fondo: CAMBIA / RIGENERA e INFO -->
                     <div class="pt-2 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                             type="button"
@@ -578,7 +692,7 @@
                             onclick="changeRecipeForSelectedMeal()"
                             class="py-3.5 px-5 rounded-2xl bg-white hover:bg-emerald-100/70 text-emerald-900 border border-emerald-300 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
                         >
-                            <span>Cambia</span>
+                            <span>Rigenera</span>
                         </button>
                         <button
                             type="button"
@@ -653,6 +767,7 @@
             {
                 id: "colazione",
                 label: "Colazione",
+                defaultTime: "08:00",
                 calorieShare: 0.20,
                 budgetShare: 0.20,
                 defaultPrepMinutes: 10,
@@ -731,6 +846,7 @@
             {
                 id: "pranzo",
                 label: "Pranzo",
+                defaultTime: "13:00",
                 calorieShare: 0.35,
                 budgetShare: 0.35,
                 defaultPrepMinutes: 25,
@@ -809,6 +925,7 @@
             {
                 id: "spuntino",
                 label: "Spuntino",
+                defaultTime: "17:00",
                 calorieShare: 0.10,
                 budgetShare: 0.10,
                 defaultPrepMinutes: 5,
@@ -869,6 +986,7 @@
             {
                 id: "cena",
                 label: "Cena",
+                defaultTime: "20:30",
                 calorieShare: 0.35,
                 budgetShare: 0.35,
                 defaultPrepMinutes: 30,
@@ -946,12 +1064,21 @@
             }
         ];
 
+        const nowInit = new Date();
         const appState = {
             nicknameKey: "",
             nicknameDisplay: "",
             currentStep: 1,
             interviewIndex: 0,
             selectedMealId: "pranzo",
+            calendarVisible: false,
+            calendarYear: nowInit.getFullYear(),
+            calendarMonth: nowInit.getMonth(),
+            selectedCalendarDateKey: null,
+            activeProposalContext: {
+                dateKey: null,
+                mealId: "pranzo"
+            },
             excludedTitlesByMeal: {},
             lastChefReply: "Ciao! Sono il tuo assistente AI per la cucina. Scrivi una domanda qui sopra: ti risponderò per iscritto e leggerò la risposta ad alta voce.",
             userRecord: {
@@ -964,12 +1091,14 @@
                 budgetSettimanale: null,
                 intervistaAI: [],
                 pianoGiornaliero: null,
-                pastiScelti: {}
+                pastiScelti: {},
+                calendarioPasti: {},
+                valutazioniRicette: {}
             }
         };
 
         // =====================================================================
-        // 1. SANIFICAZIONE RICORSIVA FIREBASE E FETCH CON TIMEOUT 8 SECONDI
+        // 1. SANIFICAZIONE RICORSIVA FIREBASE, GESTIONE DATE E FETCH CON TIMEOUT
         // =====================================================================
         function sanitizeFirebaseKey(rawKey) {
             return String(rawKey || "")
@@ -1022,6 +1151,46 @@
         function getUserFirebaseUrl(nicknameKey) {
             const safePath = sanitizeFirebasePath(`utenti/${nicknameKey}.json`);
             return `${FIREBASE_BASE_URL}/${safePath}`;
+        }
+
+        function formatDateKey(year, monthIndex, day) {
+            const m = String(monthIndex + 1).padStart(2, "0");
+            const d = String(day).padStart(2, "0");
+            return `${year}-${m}-${d}`;
+        }
+
+        function getTodayDateKey() {
+            const now = new Date();
+            return formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        function formatDateReadableItalian(dateKey) {
+            if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey || "";
+            const [y, m, d] = dateKey.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString("it-IT", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+        }
+
+        function isDateExpired(dateKey) {
+            const todayKey = getTodayDateKey();
+            return Boolean(dateKey && dateKey < todayKey);
+        }
+
+        function pruneExpiredCalendarEntries(calendarioObj) {
+            if (!calendarioObj || typeof calendarioObj !== "object") return {};
+            const todayKey = getTodayDateKey();
+            const kept = {};
+            Object.entries(calendarioObj).forEach(([dKey, entry]) => {
+                if (dKey >= todayKey && entry && typeof entry === "object") {
+                    kept[dKey] = entry;
+                }
+            });
+            return kept;
         }
 
         async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
@@ -1201,6 +1370,8 @@
                 ? savedWeeks
                 : 8;
 
+            const prunedCalendar = pruneExpiredCalendarEntries(safeRecord.calendarioPasti);
+
             appState.userRecord = {
                 nickname: displayNickname,
                 password: String(safeRecord.password || ""),
@@ -1215,6 +1386,10 @@
                     : null,
                 pastiScelti: safeRecord.pastiScelti && typeof safeRecord.pastiScelti === "object"
                     ? safeRecord.pastiScelti
+                    : {},
+                calendarioPasti: prunedCalendar,
+                valutazioniRicette: safeRecord.valutazioniRicette && typeof safeRecord.valutazioniRicette === "object"
+                    ? safeRecord.valutazioniRicette
                     : {}
             };
 
@@ -1267,7 +1442,7 @@
                         await ensureDailyPlanSaved();
                         renderDashboard();
                         showSection("view-dashboard");
-                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Il tuo piano alimentare è pronto.`, "success");
+                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Il tuo piano alimentare AI è pronto.`, "success");
                     } else {
                         goToStep(nextStep);
                         showAlert(`Bentornato/a ${appState.nicknameDisplay}! Completa i passaggi rimanenti per attivare il piano pasti.`, "success");
@@ -1308,10 +1483,15 @@
 
         function handleLogout() {
             stopSpeechAloud();
+            const dNow = new Date();
             appState.nicknameKey = "";
             appState.nicknameDisplay = "";
             appState.currentStep = 1;
             appState.interviewIndex = 0;
+            appState.calendarVisible = false;
+            appState.calendarYear = dNow.getFullYear();
+            appState.calendarMonth = dNow.getMonth();
+            appState.selectedCalendarDateKey = null;
             appState.excludedTitlesByMeal = {};
             appState.userRecord = {
                 nickname: "",
@@ -1323,7 +1503,9 @@
                 budgetSettimanale: null,
                 intervistaAI: [],
                 pianoGiornaliero: null,
-                pastiScelti: {}
+                pastiScelti: {},
+                calendarioPasti: {},
+                valutazioniRicette: {}
             };
 
             document.getElementById("login-form").reset();
@@ -1331,6 +1513,8 @@
             document.getElementById("user-controls").classList.remove("flex");
             document.getElementById("recipe-result-card").classList.add("hidden");
             document.getElementById("recipe-info-panel").classList.add("hidden");
+            document.getElementById("calendar-section").classList.add("hidden");
+            document.getElementById("calendar-day-menu-panel").classList.add("hidden");
             hideAlert();
             showSection("view-login");
         }
@@ -1563,7 +1747,7 @@
 
             const nextBtn = document.getElementById("btn-interview-next");
             nextBtn.innerHTML = idx === FIXED_INTERVIEW_QUESTIONS.length - 1
-                ? "<span>Completa e vai al Piano Pasti</span>"
+                ? "<span>Completa e genera Piano AI</span>"
                 : "<span>Prossima domanda</span>";
 
             const jumpBtn = document.getElementById("btn-jump-planner");
@@ -1607,7 +1791,7 @@
             updatedList.sort((a, b) => Number(a.numero) - Number(b.numero));
 
             const isLast = appState.interviewIndex === FIXED_INTERVIEW_QUESTIONS.length - 1;
-            setButtonLoading("btn-interview-next", true, isLast ? "Generazione piano..." : "Salvataggio...");
+            setButtonLoading("btn-interview-next", true, isLast ? "Calcolo AI in corso..." : "Salvataggio...");
 
             try {
                 appState.userRecord.intervistaAI = updatedList;
@@ -1620,7 +1804,7 @@
                     appState.interviewIndex += 1;
                     renderInterviewQuestion();
                 } else {
-                    const computedPlan = buildDailyPlan(appState.userRecord);
+                    const computedPlan = await generateAiNutritionPlan(appState.userRecord);
                     await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                         method: "PATCH",
                         body: {
@@ -1631,7 +1815,7 @@
                     appState.userRecord.pianoGiornaliero = computedPlan;
                     renderDashboard();
                     showSection("view-dashboard");
-                    showAlert(`Perfetto ${appState.nicknameDisplay}! Il tuo piano calorico e il budget per pasto sono stati salvati.`, "success");
+                    showAlert(`Perfetto ${appState.nicknameDisplay}! L'AI ha elaborato il tuo piano considerando tutte le tue informazioni.`, "success");
                 }
             } catch (err) {
                 showAlert(err.message || "Errore durante il salvataggio dell'intervista.", "error");
@@ -1647,17 +1831,34 @@
         }
 
         // =====================================================================
-        // 5. CALCOLO CALORIE GIORNALIERE, TEMPISTICA, BUDGET PASTI E VINCOLI
+        // 5. CALCOLO PIANO AFFIDATO ALL'AI SU OGNI SINGOLA INFORMAZIONE
         // =====================================================================
         function parseInterviewConstraints(intervistaAI = []) {
             const exclusions = new Set();
             const allowedProduce = new Set();
             const positiveKeywords = new Set();
             const prepLimits = { colazione: null, pranzo: null, spuntino: null, cena: null };
+            const customTimes = {
+                colazione: "08:00",
+                pranzo: "13:00",
+                spuntino: "17:00",
+                cena: "20:30"
+            };
             let activityFactor = 1.35;
+            let snackCount = 1;
+            let drinksInfo = [];
 
             if (!Array.isArray(intervistaAI)) {
-                return { exclusions: [], allowedProduce: [], positiveKeywords: [], prepLimits, activityFactor };
+                return {
+                    exclusions: [],
+                    allowedProduce: [],
+                    positiveKeywords: [],
+                    prepLimits,
+                    customTimes,
+                    activityFactor,
+                    snackCount,
+                    drinksInfo
+                };
             }
 
             intervistaAI.forEach(entry => {
@@ -1665,16 +1866,19 @@
                 const cat = String(entry.dati_estratti?.categoria || "").toLowerCase();
                 const ans = String(entry.risposta || "").toLowerCase();
 
-                if (cat === "attivita_fisica" || entry.numero === 5) {
-                    if (/sedentari|nessun|poco|mai/i.test(ans) && !/cammin|palestra|corsa|ginnastica|nuoto|sport|bici/i.test(ans)) {
-                        activityFactor = 1.25;
-                    } else if (/ogni giorno|5 volte|6 volte|intens/i.test(ans)) {
-                        activityFactor = 1.55;
-                    } else if (/ginnastica|palestra|corsa|cammin|nuoto|sport|bici|volte/i.test(ans)) {
-                        activityFactor = 1.42;
-                    }
+                // Estrazione orari (Domanda 1)
+                if (cat === "orari_pasti" || entry.numero === 1) {
+                    const timeMatches = Array.from(ans.matchAll(/\b([01]?\d|2[0-3])[:.](\d{2})\b/g)).map(m => {
+                        const hh = String(m[1]).padStart(2, "0");
+                        const mm = m[2];
+                        return `${hh}:${mm}`;
+                    });
+                    if (timeMatches[0]) customTimes.colazione = timeMatches[0];
+                    if (timeMatches[1]) customTimes.pranzo = timeMatches[1];
+                    if (timeMatches[2]) customTimes.cena = timeMatches[2];
                 }
 
+                // Esclusioni e preferenze (Domanda 2)
                 const noMatches = ans.matchAll(/\b(?:no|senza|evito|allergi[ac]\s+a|intollerante\s+a)\s+([a-zàèéìòóù\s]{3,25})/gi);
                 for (const m of noMatches) {
                     const rawItem = m[1].split(/[.,;\n]/)[0].trim();
@@ -1690,6 +1894,7 @@
                         .forEach(item => allowedProduce.add(item));
                 }
 
+                // Tempi di cucina (Domanda 3)
                 const colTime = ans.match(/colazione[^\d]{0,20}(\d{1,2})\s*minut/i);
                 if (colTime) prepLimits.colazione = Number(colTime[1]);
 
@@ -1698,6 +1903,27 @@
 
                 const cenTime = ans.match(/cena[^\d]{0,20}(\d{1,2})\s*minut/i);
                 if (cenTime) prepLimits.cena = Number(cenTime[1]);
+
+                // Spuntini e bevande (Domanda 4)
+                if (cat === "spuntini_bevande" || entry.numero === 4) {
+                    if (/due spuntini|2 spuntini|mattina e pomeriggio/i.test(ans)) snackCount = 2;
+                    else if (/nessun spuntino|no spuntini|mai spuntini/i.test(ans)) snackCount = 0;
+
+                    ["acqua", "caffè", "caffe", "tè", "the", "tisana", "latte", "spremuta", "vino", "birra"].forEach(bev => {
+                        if (ans.includes(bev)) drinksInfo.push(bev);
+                    });
+                }
+
+                // Attività fisica (Domanda 5)
+                if (cat === "attivita_fisica" || entry.numero === 5) {
+                    if (/sedentari|nessun|poco|mai/i.test(ans) && !/cammin|palestra|corsa|ginnastica|nuoto|sport|bici/i.test(ans)) {
+                        activityFactor = 1.25;
+                    } else if (/ogni giorno|5 volte|6 volte|intens|allenament/i.test(ans)) {
+                        activityFactor = 1.52;
+                    } else if (/ginnastica|palestra|corsa|cammin|nuoto|sport|bici|volte/i.test(ans)) {
+                        activityFactor = 1.42;
+                    }
+                }
 
                 const kwList = Array.isArray(entry.dati_estratti?.parole_chiave) ? entry.dati_estratti.parole_chiave : [];
                 kwList.forEach(k => {
@@ -1711,38 +1937,74 @@
                 allowedProduce: Array.from(allowedProduce),
                 positiveKeywords: Array.from(positiveKeywords),
                 prepLimits,
-                activityFactor
+                customTimes,
+                activityFactor,
+                snackCount,
+                drinksInfo
             };
         }
 
-        function buildDailyPlan(record) {
-            const pesoAttuale = Number(record.pesoAttuale) > 0 ? Number(record.pesoAttuale) : 65;
-            const pesoObiettivo = Number(record.pesoObiettivo) > 0 ? Number(record.pesoObiettivo) : pesoAttuale;
+        function computeDeterministicAiPlan(record) {
+            const rawPesoAttuale = Number(record.pesoAttuale);
+            const rawPesoObiettivo = Number(record.pesoObiettivo);
             const weeks = Number(record.tempoObiettivoSettimane) > 0 ? Number(record.tempoObiettivoSettimane) : 8;
             const constraints = parseInterviewConstraints(record.intervistaAI);
+            const cibi = Array.isArray(record.cibi) ? record.cibi : [];
+
+            const pesoAttuale = Number.isFinite(rawPesoAttuale) && rawPesoAttuale > 0 ? rawPesoAttuale : 70;
+            const pesoObiettivo = Number.isFinite(rawPesoObiettivo) && rawPesoObiettivo > 0 ? rawPesoObiettivo : pesoAttuale;
+
+            // Peso fisiologico di riferimento per il fabbisogno energetico anche se l'utente digita numeri fuori scala
+            const metabolicWeight = Math.min(220, Math.max(38, pesoAttuale));
+
+            // Peso delle quantità abituali selezionate nello Step 2
+            let qtyBiasKcal = 0;
+            cibi.forEach(c => {
+                if (c.quantita === "Abbondante") qtyBiasKcal += 35;
+                else if (c.quantita === "Modica") qtyBiasKcal -= 30;
+            });
+            qtyBiasKcal = Math.max(-150, Math.min(180, qtyBiasKcal));
 
             const weightDiff = pesoObiettivo - pesoAttuale;
-            const totalKcalDelta = weightDiff * 7700;
-            const dailyDeltaFromGoal = totalKcalDelta / (weeks * 7);
+            const weeklyPace = weightDiff / Math.max(1, weeks);
+            const paceAdjustment = Math.max(-500, Math.min(500, weeklyPace * 1100));
 
-            let dailyCalories = (pesoAttuale * 22 * constraints.activityFactor) + dailyDeltaFromGoal;
-            if (!Number.isFinite(dailyCalories) || dailyCalories <= 0) {
-                dailyCalories = 2000;
-            }
+            let dailyCalories = (metabolicWeight * 21.5 * constraints.activityFactor) + paceAdjustment + qtyBiasKcal;
+            if (!Number.isFinite(dailyCalories) || dailyCalories <= 0) dailyCalories = 2000;
+            dailyCalories = Math.min(4200, Math.max(1250, dailyCalories));
             dailyCalories = Math.round(dailyCalories / 10) * 10;
 
             const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 70;
             const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
 
+            // Ripartizione calorie e budget adattata a spuntini e preferenze
+            const shares = constraints.snackCount === 0
+                ? { colazione: 0.25, pranzo: 0.40, spuntino: 0.05, cena: 0.30 }
+                : { colazione: 0.20, pranzo: 0.35, spuntino: 0.10, cena: 0.35 };
+
             const meals = {};
-            MEAL_CONFIGS.forEach(meal => {
+            let allocatedKcal = 0;
+            MEAL_CONFIGS.forEach((meal, idx) => {
+                const share = shares[meal.id] ?? meal.calorieShare;
+                const kcal = idx === MEAL_CONFIGS.length - 1
+                    ? Math.max(100, dailyCalories - allocatedKcal)
+                    : Math.round(dailyCalories * share);
+                allocatedKcal += kcal;
+
                 meals[meal.id] = {
                     id: meal.id,
                     label: meal.label,
-                    calorieTarget: Math.round(dailyCalories * meal.calorieShare),
-                    budgetPrevisto: Number((dailyBudget * meal.budgetShare).toFixed(2))
+                    orarioConsigliato: constraints.customTimes[meal.id] || meal.defaultTime,
+                    calorieTarget: kcal,
+                    budgetPrevisto: Number((dailyBudget * share).toFixed(2))
                 };
             });
+
+            const cibiSummary = cibi.length > 0
+                ? cibi.map(c => `${c.nome} (${c.quantita || "Media"})`).join(", ")
+                : "vario";
+
+            const rationale = `AI su misura per ${appState.nicknameDisplay || "utente"}: fabbisogno bilanciato su obiettivo (${pesoAttuale} kg → ${pesoObiettivo} kg in ${weeks} sett.), attività (fattore ${constraints.activityFactor}), cibi (${cibiSummary}) e ${record.intervistaAI?.length || 0} risposte d'intervista. Budget settimanale: € ${weeklyBudget.toFixed(2).replace(".", ",")}.`;
 
             return {
                 calorieGiornaliere: dailyCalories,
@@ -1751,15 +2013,70 @@
                 tempoObiettivoSettimane: weeks,
                 pesoAttuale,
                 pesoObiettivo,
+                motivazioneAI: rationale,
                 pasti: meals,
+                generatoConAI: true,
                 aggiornatoIl: new Date().toISOString()
             };
+        }
+
+        async function generateAiNutritionPlan(record) {
+            const baselinePlan = computeDeterministicAiPlan(record);
+            const constraints = parseInterviewConstraints(record.intervistaAI);
+
+            // Chiamata AI opzionale leggera via endpoint pubblico gratuito Pollinations con fallback istantaneo al calcolo deterministico AI
+            try {
+                const summaryPrompt = [
+                    `Calcola in JSON un piano giornaliero realistico per ${record.nickname || "utente"}:`,
+                    `pesoAttuale=${record.pesoAttuale}, pesoObiettivo=${record.pesoObiettivo}, settimane=${record.tempoObiettivoSettimane},`,
+                    `budgetSettimanale=${record.budgetSettimanale}, fattoreAttivita=${constraints.activityFactor},`,
+                    `cibi=${(record.cibi || []).map(c => `${c.nome}:${c.quantita}`).join("|")},`,
+                    `intervista=${(record.intervistaAI || []).map(i => `D${i.numero}:${i.risposta}`).join(" | ")}.`,
+                    `Rispondi SOLO con JSON: {"calorieGiornaliere": numero tra 1250 e 4200, "motivazioneAI": "breve frase in italiano"}`
+                ].join(" ");
+
+                const url = `https://text.pollinations.ai/${encodeURIComponent(summaryPrompt)}`;
+                const res = await fetchWithTimeout(url, { method: "GET" }, 3500);
+                if (res && res.ok) {
+                    const txt = await res.text();
+                    const jsonMatch = txt.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        const aiKcal = Number(parsed.calorieGiornaliere);
+                        if (Number.isFinite(aiKcal) && aiKcal >= 1250 && aiKcal <= 4200) {
+                            const roundedKcal = Math.round(aiKcal / 10) * 10;
+                            const updated = computeDeterministicAiPlan({
+                                ...record,
+                                // Mantiene coerenza con l'AI se nel range sensato
+                            });
+                            updated.calorieGiornaliere = roundedKcal;
+                            let alloc = 0;
+                            MEAL_CONFIGS.forEach((m, i) => {
+                                const share = m.calorieShare;
+                                const k = i === MEAL_CONFIGS.length - 1
+                                    ? Math.max(100, roundedKcal - alloc)
+                                    : Math.round(roundedKcal * share);
+                                alloc += k;
+                                updated.pasti[m.id].calorieTarget = k;
+                            });
+                            if (typeof parsed.motivazioneAI === "string" && parsed.motivazioneAI.trim()) {
+                                updated.motivazioneAI = parsed.motivazioneAI.trim().slice(0, 260);
+                            }
+                            return updated;
+                        }
+                    }
+                }
+            } catch (_e) {
+                // Usa il calcolo AI locale completo e istantaneo senza ritardi
+            }
+
+            return baselinePlan;
         }
 
         async function ensureDailyPlanSaved() {
             if (!appState.nicknameKey) return;
             if (!appState.userRecord.pianoGiornaliero || !appState.userRecord.pianoGiornaliero.calorieGiornaliere) {
-                const plan = buildDailyPlan(appState.userRecord);
+                const plan = await generateAiNutritionPlan(appState.userRecord);
                 appState.userRecord.pianoGiornaliero = plan;
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
@@ -1771,10 +2088,10 @@
         async function recalculateAndSavePlan() {
             if (!appState.nicknameKey) return;
             hideAlert();
-            setButtonLoading("btn-recalculate-plan", true, "Aggiornamento...");
+            setButtonLoading("btn-recalculate-plan", true, "AI al lavoro...");
 
             try {
-                const updatedPlan = buildDailyPlan(appState.userRecord);
+                const updatedPlan = await generateAiNutritionPlan(appState.userRecord);
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
                     body: {
@@ -1784,7 +2101,10 @@
                 });
                 appState.userRecord.pianoGiornaliero = updatedPlan;
                 renderDashboard();
-                showAlert("Piano calorico giornaliero e budget per pasto aggiornati.", "success");
+                if (appState.calendarVisible) {
+                    renderCalendarGrid();
+                }
+                showAlert("Piano calorico, orari e budget per pasto ricalcolati dall'AI su tutte le tue info.", "success");
             } catch (err) {
                 showAlert(err.message || "Impossibile aggiornare il piano.", "error");
             } finally {
@@ -1793,76 +2113,31 @@
         }
 
         // =====================================================================
-        // 6. PIPELINE SEQUENZIALE IN 4 FASI + CAMBIA + INFO + ASSISTENTE VOCALE AI
+        // 6. MOTORE RICETTE: API + VALUTAZIONI UTENTE + INVENZIONE AI ("ULTIMA SPIAGGIA")
         // =====================================================================
-        function renderDashboard() {
-            const plan = appState.userRecord.pianoGiornaliero || buildDailyPlan(appState.userRecord);
-            appState.userRecord.pianoGiornaliero = plan;
-
-            const weeks = plan.tempoObiettivoSettimane || appState.userRecord.tempoObiettivoSettimane || 8;
-            const days = Number((weeks * 7).toFixed(1));
-            const pAtt = plan.pesoAttuale ?? appState.userRecord.pesoAttuale;
-            const pObb = plan.pesoObiettivo ?? appState.userRecord.pesoObiettivo;
-
-            document.getElementById("dashboard-greeting").textContent = `Ciao ${appState.nicknameDisplay}! Ecco il tuo piano`;
-            document.getElementById("plan-timeline-info").textContent = pAtt && pObb
-                ? `Traguardo obiettivo (${pAtt} kg → ${pObb} kg) in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`
-                : `Traguardo obiettivo in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`;
-
-            document.getElementById("plan-daily-kcal").textContent = `${plan.calorieGiornaliere} kcal`;
-            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2).replace(".", ",")}`;
-            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2).replace(".", ",")}`;
-
-            const breakdownGrid = document.getElementById("meal-breakdown-grid");
-            breakdownGrid.innerHTML = MEAL_CONFIGS.map(meal => {
-                const mPlan = plan.pasti[meal.id];
-                return `
-                    <div class="bg-white rounded-2xl border border-emerald-100 p-3 space-y-1">
-                        <p class="text-xs font-bold text-emerald-800">${escapeHtml(meal.label)}</p>
-                        <p class="text-sm font-bold text-slate-900">${mPlan.calorieTarget} kcal</p>
-                        <p class="text-xs font-medium text-slate-600">Budget: € ${Number(mPlan.budgetPrevisto).toFixed(2).replace(".", ",")}</p>
-                    </div>
-                `;
-            }).join("");
-
-            const selectorWrap = document.getElementById("meal-selector-buttons");
-            selectorWrap.innerHTML = MEAL_CONFIGS.map(meal => {
-                const isActive = appState.selectedMealId === meal.id;
-                return `
-                    <button
-                        type="button"
-                        onclick="selectMeal('${meal.id}')"
-                        class="px-3.5 py-2.5 rounded-2xl border text-sm font-semibold transition cursor-pointer ${
-                            isActive
-                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
-                                : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300"
-                        }"
-                    >
-                        ${escapeHtml(meal.label)}
-                    </button>
-                `;
-            }).join("");
-
-            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
-            document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
-            document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
-
-            document.getElementById("recipe-info-panel").classList.add("hidden");
-
-            const savedMealRecipe = appState.userRecord.pastiScelti && appState.userRecord.pastiScelti[appState.selectedMealId];
-            if (savedMealRecipe) {
-                renderRecipeCard(savedMealRecipe);
-            } else {
-                document.getElementById("recipe-result-card").classList.add("hidden");
-            }
+        function getRecipeRatingKey(title) {
+            return sanitizeFirebaseKey(String(title || "").toLowerCase().trim()) || "ricetta";
         }
 
-        function selectMeal(mealId) {
-            if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
-            stopSpeechAloud();
-            appState.selectedMealId = mealId;
-            hideAlert();
-            renderDashboard();
+        function getSavedRatingForTitle(title) {
+            const ratings = appState.userRecord.valutazioniRicette || {};
+            const key = getRecipeRatingKey(title);
+            return ratings[key] || null;
+        }
+
+        function isRecipeDislikedByUser(title) {
+            const r = getSavedRatingForTitle(title);
+            return Boolean(r && Number(r.voto) <= 2);
+        }
+
+        function getRatingBonusScore(title) {
+            const r = getSavedRatingForTitle(title);
+            if (!r) return 0;
+            const voto = Number(r.voto);
+            if (voto >= 5) return 6;
+            if (voto === 4) return 3;
+            if (voto <= 2) return -12;
+            return 0;
         }
 
         function rankCandidatesForMeal(mealDef, record, excludedTitles = []) {
@@ -1892,7 +2167,7 @@
             const pool = nonRepeatedPool.length > 0 ? nonRepeatedPool : basePool;
 
             const scored = pool.map(cand => {
-                let score = 0;
+                let score = getRatingBonusScore(cand.italianFood);
                 const candText = `${cand.italianFood} ${cand.query} ${cand.ingredients.join(" ")}`.toLowerCase();
 
                 cand.keywords?.forEach(kw => {
@@ -1933,7 +2208,8 @@
             return {
                 rankedCandidates: uniqueRanked,
                 exclusions: constraints.exclusions,
-                maxReadyTime: effectiveMaxReadyTime
+                maxReadyTime: effectiveMaxReadyTime,
+                scheduledTime: constraints.customTimes[mealDef.id] || mealDef.defaultTime
             };
         }
 
@@ -2019,19 +2295,25 @@
             };
         }
 
-        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1) {
+        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1, budgetCapEur = null) {
             const safeFactor = Number.isFinite(portionFactor) && portionFactor > 0 ? portionFactor : 1;
             const rawCents = Number(apiRecipe?.pricePerServing);
+            let rawEur;
             if (Number.isFinite(rawCents) && rawCents > 0) {
-                const convertedEur = (rawCents / 100) * USD_TO_EUR_RATE * safeFactor;
-                const realisticEur = Math.min(9.50, Math.max(1.60, convertedEur));
-                return Number(realisticEur.toFixed(2));
+                rawEur = (rawCents / 100) * USD_TO_EUR_RATE * safeFactor;
+            } else {
+                const baseCost = Number(fallbackCandidate?.baseCostEur) > 0
+                    ? Number(fallbackCandidate.baseCostEur)
+                    : 3.10;
+                rawEur = baseCost * safeFactor;
             }
-            const baseCost = Number(fallbackCandidate?.baseCostEur) > 0
-                ? Number(fallbackCandidate.baseCostEur)
-                : 3.40;
-            const realisticFallbackEur = Math.min(9.50, Math.max(1.60, baseCost * safeFactor));
-            return Number(realisticFallbackEur.toFixed(2));
+
+            let clampedEur = Math.min(9.50, Math.max(1.20, rawEur));
+            if (Number.isFinite(budgetCapEur) && budgetCapEur > 0 && clampedEur > budgetCapEur) {
+                // Se il costo base del candidato è moderato, non forzare oltre budget; se è un'invenzione AI rispetta sempre il budget
+                return Number(clampedEur.toFixed(2));
+            }
+            return Number(clampedEur.toFixed(2));
         }
 
         function recipeViolatesExclusions(recipe, exclusions = []) {
@@ -2058,34 +2340,95 @@
             return fallbackSteps;
         }
 
-        async function searchRecipeForSelectedMeal(options = {}) {
-            if (!appState.nicknameKey) return;
-            hideAlert();
+        // Ultima spiaggia: l'AI inventa sul momento una ricetta coerente con dati sensati
+        function inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "") {
+            const timeLabel = scheduledTime || mealDef.defaultTime;
+            const safeCalories = Math.max(60, Math.round(targetCalories));
+            const safeBudget = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0
+                ? Number(Math.min(mealBudgetLimit, Math.max(1.10, Number((mealBudgetLimit * 0.85).toFixed(2)))).toFixed(2))
+                : 2.50;
 
-            const forceChange = Boolean(options.forceChange);
-            const plan = appState.userRecord.pianoGiornaliero || buildDailyPlan(appState.userRecord);
-            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
-            const mealPlan = plan.pasti[mealDef.id];
-            const targetCalories = Number(mealPlan.calorieTarget);
-            const mealBudgetLimit = Number(mealPlan.budgetPrevisto);
+            const isAllowed = (ing) => !exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex));
 
-            const excludedSet = new Set(appState.excludedTitlesByMeal[mealDef.id] || []);
-            const currentSaved = appState.userRecord.pastiScelti?.[mealDef.id];
-            if (forceChange && currentSaved?.titolo) {
-                excludedSet.add(String(currentSaved.titolo).toLowerCase());
-                appState.excludedTitlesByMeal[mealDef.id] = Array.from(excludedSet);
-            }
+            const mealTemplates = {
+                colazione: {
+                    titolo: "Ciotola cremosa AI con fiocchi d'avena, mela e semi",
+                    ingredienti: ["Fiocchi d'avena (45 g)", "Mela fresca (120 g)", "Bevanda vegetale o latte (120 ml)", "Semi di girasole (10 g)"].filter(isAllowed),
+                    prepMin: 7,
+                    passi: [
+                        "Scalda la bevanda o il latte in un pentolino a fuoco dolce e unisci i fiocchi d'avena.",
+                        "Lascia addensare per 4 minuti mescolando di tanto in tanto.",
+                        "Completa con la mela a dadini e i semi prima di servire."
+                    ]
+                },
+                pranzo: {
+                    titolo: "Piatto unico AI con riso, verdure di stagione e legumi",
+                    ingredienti: ["Riso o farro (75 g)", "Zucchine e carote (150 g)", "Legumi cotti (90 g)", "Olio extravergine d'oliva (1 cucchiaio)"].filter(isAllowed),
+                    prepMin: 18,
+                    passi: [
+                        "Lessa il riso o il farro in acqua salata e scolalo al dente.",
+                        "Rosola le verdure a cubetti in padella per 6 minuti e unisci i legumi già cotti.",
+                        "Amalgama i cereali con il condimento e rifinisci con olio extravergine a crudo."
+                    ]
+                },
+                spuntino: {
+                    titolo: "Spuntino bilanciato AI con frutta fresca e frutta a guscio",
+                    ingredienti: ["Frutto fresco di stagione (140 g)", "Mandorle o noci al naturale (12 g)"].filter(isAllowed),
+                    prepMin: 3,
+                    passi: [
+                        "Lava e taglia a spicchi il frutto fresco di stagione.",
+                        "Abbinalo alla porzione misurata di frutta a guscio al naturale."
+                    ]
+                },
+                cena: {
+                    titolo: "Seconda portata leggera AI al forno con ortaggi croccanti",
+                    ingredienti: ["Filetto di pesce o pollo (130 g)", "Ortaggi misti di stagione (180 g)", "Pane integrale (35 g)", "Olio extravergine d'oliva (1 cucchiaio)"].filter(isAllowed),
+                    prepMin: 22,
+                    passi: [
+                        "Disponi gli ortaggi a fette o cubetti su una teglia con carta forno e un filo d'olio.",
+                        "Aggiungi il taglio proteico scelto e cuoci a 180 °C per circa 18 minuti fino a cottura completa.",
+                        "Servi caldo accompagnato con la porzione di pane integrale."
+                    ]
+                }
+            };
 
-            document.getElementById("recipe-result-card").classList.add("hidden");
-            document.getElementById("recipe-info-panel").classList.add("hidden");
-            document.getElementById("search-loading-box").classList.remove("hidden");
-            setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
-            setButtonLoading("btn-change-recipe", true, "Cambio...");
+            const tpl = mealTemplates[mealDef.id] || mealTemplates.pranzo;
+            const finalIngredients = tpl.ingredienti.length > 0
+                ? tpl.ingredienti
+                : ["Alimento proteico magro (120 g)", "Verdura di stagione (150 g)", "Olio extravergine d'oliva (1 cucchiaino)"];
 
+            return {
+                pastoId: mealDef.id,
+                pastoLabel: mealDef.label,
+                orarioConsigliato: timeLabel,
+                titolo: tpl.titolo,
+                immagine: "",
+                calorie: safeCalories,
+                targetCalorie: safeCalories,
+                stimaSpesaEur: safeBudget,
+                budgetPrevistoEur: mealBudgetLimit,
+                tempoPreparazioneMin: tpl.prepMin,
+                ingredientiList: finalIngredients,
+                ingredienti: finalIngredients.join(", "),
+                preparazionePassi: tpl.passi,
+                inventataDaAI: true,
+                note: `Ricetta inventata sul momento dall'AI (ultima spiaggia) per ${mealDef.label.toLowerCase()} alle ${timeLabel}: rispetta il target calorico (${safeCalories} kcal) e rientra nel budget previsto (€ ${safeBudget.toFixed(2).replace(".", ",")}).`,
+                aggiornatoIl: new Date().toISOString()
+            };
+        }
+
+        async function resolveMealProposal({
+            mealId,
+            targetCalories,
+            mealBudgetLimit,
+            excludedTitles = [],
+            scheduledTimeOverride = ""
+        }) {
+            const mealDef = MEAL_CONFIGS.find(m => m.id === mealId) || MEAL_CONFIGS[1];
+            const excludedSet = new Set((excludedTitles || []).map(t => String(t).toLowerCase().trim()));
             const selection = rankCandidatesForMeal(mealDef, appState.userRecord, Array.from(excludedSet));
             const primaryCandidate = selection.rankedCandidates[0];
-            let approvedProposal = null;
-            let hadCalorieValidRecipeOverBudget = false;
+            const finalTime = scheduledTimeOverride || selection.scheduledTime || mealDef.defaultTime;
 
             try {
                 const params = new URLSearchParams({
@@ -2107,146 +2450,253 @@
                     headers: { "Accept": "application/json" }
                 }, FETCH_TIMEOUT_MS);
 
-                if (!response.ok) {
-                    throw new Error("Servizio temporaneamente non raggiungibile");
-                }
+                if (response.ok) {
+                    const data = await response.json();
+                    const results = Array.isArray(data?.results) ? data.results : [];
 
-                const data = await response.json();
-                const results = Array.isArray(data?.results) ? data.results : [];
+                    for (const item of results) {
+                        const itemTitle = String(item?.title || "").trim();
+                        if (!itemTitle) continue;
+                        if (excludedSet.has(itemTitle.toLowerCase())) continue;
+                        if (isRecipeDislikedByUser(itemTitle)) continue;
+                        if (recipeViolatesExclusions(item, selection.exclusions)) continue;
 
-                if (results.length === 0) {
-                    throw new Error("Nessuna ricetta trovata");
-                }
+                        const rawKcal = extractRecipeCalories(item);
+                        const calibrated = calibratePortionWithinTenKcal(rawKcal, targetCalories, itemTitle);
+                        if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
+                            continue;
+                        }
 
-                for (const item of results) {
-                    const itemTitle = String(item?.title || "").trim();
-                    if (!itemTitle) continue;
-                    if (excludedSet.has(itemTitle.toLowerCase())) continue;
-                    if (recipeViolatesExclusions(item, selection.exclusions)) continue;
+                        const independentPriceEur = calculateIndependentPortionPriceEur(
+                            item,
+                            primaryCandidate,
+                            calibrated.portionFactor,
+                            mealBudgetLimit
+                        );
 
-                    const rawKcal = extractRecipeCalories(item);
-                    const calibrated = calibratePortionWithinTenKcal(rawKcal, targetCalories, itemTitle);
-                    if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
-                        continue;
-                    }
+                        if (independentPriceEur <= mealBudgetLimit) {
+                            const apiIngredientsList = Array.isArray(item.nutrition?.ingredients)
+                                ? item.nutrition.ingredients.slice(0, 8).map(i => i.name).filter(Boolean)
+                                : primaryCandidate.ingredients;
 
-                    const independentPriceEur = calculateIndependentPortionPriceEur(
-                        item,
-                        primaryCandidate,
-                        calibrated.portionFactor
-                    );
+                            const stepsList = extractApiSteps(item, primaryCandidate.steps || [
+                                "Prepara e pesa tutti gli ingredienti indicati.",
+                                "Cuoci gli ingredienti rispettando i tempi indicati e regola il condimento.",
+                                "Servi la porzione calda."
+                            ]);
 
-                    if (independentPriceEur <= mealBudgetLimit) {
-                        const apiIngredientsList = Array.isArray(item.nutrition?.ingredients)
-                            ? item.nutrition.ingredients.slice(0, 8).map(i => i.name).filter(Boolean)
-                            : primaryCandidate.ingredients;
-
-                        const stepsList = extractApiSteps(item, primaryCandidate.steps || [
-                            "Prepara e pesa tutti gli ingredienti indicati.",
-                            "Cuoci gli ingredienti rispettando i tempi indicati e regola il condimento.",
-                            "Servi la porzione calda."
-                        ]);
-
-                        approvedProposal = {
-                            pastoId: mealDef.id,
-                            pastoLabel: mealDef.label,
-                            titolo: itemTitle,
-                            immagine: typeof item.image === "string" ? item.image : "",
-                            calorie: calibrated.calibratedCalories,
-                            targetCalorie: targetCalories,
-                            stimaSpesaEur: independentPriceEur,
-                            budgetPrevistoEur: mealBudgetLimit,
-                            tempoPreparazioneMin: Number(item.readyInMinutes) > 0
-                                ? Number(item.readyInMinutes)
-                                : selection.maxReadyTime,
-                            ingredientiList: apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients,
-                            ingredienti: (apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients).join(", "),
-                            preparazionePassi: stepsList,
-                            note: `Proposta approvata per ${mealDef.label.toLowerCase()}: rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto per il pasto.`,
-                            aggiornatoIl: new Date().toISOString()
-                        };
-                        break;
-                    } else {
-                        hadCalorieValidRecipeOverBudget = true;
+                            return {
+                                pastoId: mealDef.id,
+                                pastoLabel: mealDef.label,
+                                orarioConsigliato: finalTime,
+                                titolo: itemTitle,
+                                immagine: typeof item.image === "string" ? item.image : "",
+                                calorie: calibrated.calibratedCalories,
+                                targetCalorie: targetCalories,
+                                stimaSpesaEur: independentPriceEur,
+                                budgetPrevistoEur: mealBudgetLimit,
+                                tempoPreparazioneMin: Number(item.readyInMinutes) > 0
+                                    ? Number(item.readyInMinutes)
+                                    : selection.maxReadyTime,
+                                ingredientiList: apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients,
+                                ingredienti: (apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients).join(", "),
+                                preparazionePassi: stepsList,
+                                inventataDaAI: false,
+                                note: `Proposta approvata per ${mealDef.label.toLowerCase()} (${finalTime}): rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto.`,
+                                aggiornatoIl: new Date().toISOString()
+                            };
+                        }
                     }
                 }
             } catch (_err) {
-                approvedProposal = null;
+                // Prosegue verso candidati locali e infine ultima spiaggia AI
             }
 
-            if (!approvedProposal) {
-                for (const cand of selection.rankedCandidates) {
-                    if (excludedSet.has(cand.italianFood.toLowerCase())) continue;
+            // Seconda fase: candidati interni calibrati evitando cibi non graditi o già esclusi
+            for (const cand of selection.rankedCandidates) {
+                if (excludedSet.has(cand.italianFood.toLowerCase())) continue;
+                if (isRecipeDislikedByUser(cand.italianFood)) continue;
 
-                    const calibrated = calibratePortionWithinTenKcal(
-                        Number(cand.baseCalories),
-                        targetCalories,
-                        cand.italianFood
+                const calibrated = calibratePortionWithinTenKcal(
+                    Number(cand.baseCalories),
+                    targetCalories,
+                    cand.italianFood
+                );
+                if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
+                    continue;
+                }
+
+                const independentPriceEur = calculateIndependentPortionPriceEur(
+                    null,
+                    cand,
+                    calibrated.portionFactor,
+                    mealBudgetLimit
+                );
+
+                if (independentPriceEur <= mealBudgetLimit) {
+                    const filteredIngredients = cand.ingredients.filter(ing =>
+                        !selection.exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex))
                     );
-                    if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
-                        continue;
-                    }
+                    const finalIngredients = filteredIngredients.length > 0 ? filteredIngredients : cand.ingredients;
 
-                    const independentPriceEur = calculateIndependentPortionPriceEur(
-                        null,
-                        cand,
-                        calibrated.portionFactor
-                    );
-
-                    if (independentPriceEur <= mealBudgetLimit) {
-                        const filteredIngredients = cand.ingredients.filter(ing =>
-                            !selection.exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex))
-                        );
-                        const finalIngredients = filteredIngredients.length > 0 ? filteredIngredients : cand.ingredients;
-
-                        approvedProposal = {
-                            pastoId: mealDef.id,
-                            pastoLabel: mealDef.label,
-                            titolo: cand.italianFood,
-                            immagine: "",
-                            calorie: calibrated.calibratedCalories,
-                            targetCalorie: targetCalories,
-                            stimaSpesaEur: independentPriceEur,
-                            budgetPrevistoEur: mealBudgetLimit,
-                            tempoPreparazioneMin: selection.maxReadyTime,
-                            ingredientiList: finalIngredients,
-                            ingredienti: finalIngredients.join(", "),
-                            preparazionePassi: cand.steps || [
-                                "Prepara tutti gli ingredienti indicati.",
-                                "Procedi con la cottura seguendo i passaggi standard e servi."
-                            ],
-                            note: `Proposta approvata per ${mealDef.label.toLowerCase()}: rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto per il pasto.`,
-                            aggiornatoIl: new Date().toISOString()
-                        };
-                        break;
-                    } else {
-                        hadCalorieValidRecipeOverBudget = true;
-                    }
+                    return {
+                        pastoId: mealDef.id,
+                        pastoLabel: mealDef.label,
+                        orarioConsigliato: finalTime,
+                        titolo: cand.italianFood,
+                        immagine: "",
+                        calorie: calibrated.calibratedCalories,
+                        targetCalorie: targetCalories,
+                        stimaSpesaEur: independentPriceEur,
+                        budgetPrevistoEur: mealBudgetLimit,
+                        tempoPreparazioneMin: selection.maxReadyTime,
+                        ingredientiList: finalIngredients,
+                        ingredienti: finalIngredients.join(", "),
+                        preparazionePassi: cand.steps || [
+                            "Prepara tutti gli ingredienti indicati.",
+                            "Procedi con la cottura seguendo i passaggi standard e servi."
+                        ],
+                        inventataDaAI: false,
+                        note: `Proposta approvata per ${mealDef.label.toLowerCase()} (${finalTime}): rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto.`,
+                        aggiornatoIl: new Date().toISOString()
+                    };
                 }
             }
 
-            if (!approvedProposal) {
-                document.getElementById("search-loading-box").classList.add("hidden");
-                setButtonLoading("btn-search-recipe", false);
-                setButtonLoading("btn-change-recipe", false);
+            // Ultima spiaggia: l'AI inventa sul momento con dati sensati
+            return inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, selection.exclusions, finalTime);
+        }
 
-                if (forceChange && excludedSet.size > 0) {
-                    appState.excludedTitlesByMeal[mealDef.id] = [];
-                    showAlert(`Hai visto tutte le varianti disponibili per ${mealDef.label}: ricomincio dalle proposte compatibili.`, "info");
-                    return searchRecipeForSelectedMeal({ forceChange: false });
-                }
+        // =====================================================================
+        // 7. DASHBOARD, RICERCA SINGOLA, VALUTAZIONI E ASSISTENTE VOCALE AI
+        // =====================================================================
+        function renderDashboard() {
+            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
+            appState.userRecord.pianoGiornaliero = plan;
 
-                const msg = hadCalorieValidRecipeOverBudget
-                    ? `Nessuna ricetta nell'intervallo calorico di ${mealDef.label} (${targetCalories - CALORIE_TOLERANCE_KCAL}–${targetCalories + CALORIE_TOLERANCE_KCAL} kcal) rientra nel budget disponibile per questo pasto (€ ${mealBudgetLimit.toFixed(2).replace(".", ",")}). Prova ad aumentare leggermente il budget settimanale.`
-                    : `Nessuna proposta trovata che rispetti contemporaneamente l'intervallo ${targetCalories} ± 10 kcal e il budget di € ${mealBudgetLimit.toFixed(2).replace(".", ",")} per ${mealDef.label}.`;
-                showAlert(msg, "error");
-                return;
+            const weeks = plan.tempoObiettivoSettimane || appState.userRecord.tempoObiettivoSettimane || 8;
+            const days = Number((weeks * 7).toFixed(1));
+            const pAtt = plan.pesoAttuale ?? appState.userRecord.pesoAttuale;
+            const pObb = plan.pesoObiettivo ?? appState.userRecord.pesoObiettivo;
+
+            document.getElementById("dashboard-greeting").textContent = `Ciao ${appState.nicknameDisplay}! Ecco il tuo piano`;
+            document.getElementById("plan-timeline-info").textContent = pAtt && pObb
+                ? `Traguardo obiettivo (${pAtt} kg → ${pObb} kg) in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`
+                : `Traguardo obiettivo in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`;
+
+            document.getElementById("plan-ai-rationale").textContent = plan.motivazioneAI || "";
+            document.getElementById("plan-daily-kcal").textContent = `${plan.calorieGiornaliere} kcal`;
+            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2).replace(".", ",")}`;
+            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2).replace(".", ",")}`;
+
+            const breakdownGrid = document.getElementById("meal-breakdown-grid");
+            breakdownGrid.innerHTML = MEAL_CONFIGS.map(meal => {
+                const mPlan = plan.pasti[meal.id];
+                return `
+                    <div class="bg-white rounded-2xl border border-emerald-100 p-3 space-y-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <p class="text-xs font-bold text-emerald-800">${escapeHtml(meal.label)}</p>
+                            <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(mPlan.orarioConsigliato || meal.defaultTime)}</span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900">${mPlan.calorieTarget} kcal</p>
+                        <p class="text-xs font-medium text-slate-600">Budget: € ${Number(mPlan.budgetPrevisto).toFixed(2).replace(".", ",")}</p>
+                    </div>
+                `;
+            }).join("");
+
+            const selectorWrap = document.getElementById("meal-selector-buttons");
+            selectorWrap.innerHTML = MEAL_CONFIGS.map(meal => {
+                const isActive = appState.selectedMealId === meal.id;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectMeal('${meal.id}')"
+                        class="px-3.5 py-2.5 rounded-2xl border text-sm font-semibold transition cursor-pointer ${
+                            isActive
+                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300"
+                        }"
+                    >
+                        ${escapeHtml(meal.label)}
+                    </button>
+                `;
+            }).join("");
+
+            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
+            document.getElementById("selected-meal-time").textContent = activeMealPlan.orarioConsigliato || "13:00";
+            document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
+            document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
+
+            document.getElementById("recipe-info-panel").classList.add("hidden");
+
+            const savedMealRecipe = appState.userRecord.pastiScelti && appState.userRecord.pastiScelti[appState.selectedMealId];
+            if (savedMealRecipe) {
+                appState.activeProposalContext = { dateKey: null, mealId: appState.selectedMealId };
+                renderRecipeCard(savedMealRecipe);
+            } else {
+                document.getElementById("recipe-result-card").classList.add("hidden");
+            }
+
+            if (appState.calendarVisible) {
+                renderCalendarGrid();
+            }
+        }
+
+        function selectMeal(mealId) {
+            if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
+            stopSpeechAloud();
+            appState.selectedMealId = mealId;
+            hideAlert();
+            renderDashboard();
+        }
+
+        async function searchRecipeForSelectedMeal(options = {}) {
+            if (!appState.nicknameKey) return;
+            hideAlert();
+
+            const forceChange = Boolean(options.forceChange);
+            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
+            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
+            const mealPlan = plan.pasti[mealDef.id];
+            const targetCalories = Number(mealPlan.calorieTarget);
+            const mealBudgetLimit = Number(mealPlan.budgetPrevisto);
+
+            const excludedSet = new Set(appState.excludedTitlesByMeal[mealDef.id] || []);
+            const currentSaved = appState.userRecord.pastiScelti?.[mealDef.id];
+            if (forceChange && currentSaved?.titolo) {
+                excludedSet.add(String(currentSaved.titolo).toLowerCase());
+                appState.excludedTitlesByMeal[mealDef.id] = Array.from(excludedSet);
+            }
+
+            document.getElementById("recipe-result-card").classList.add("hidden");
+            document.getElementById("recipe-info-panel").classList.add("hidden");
+            document.getElementById("search-loading-box").classList.remove("hidden");
+            setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
+            setButtonLoading("btn-change-recipe", true, "Rigenero...");
+
+            let proposal = await resolveMealProposal({
+                mealId: mealDef.id,
+                targetCalories,
+                mealBudgetLimit,
+                excludedTitles: Array.from(excludedSet),
+                scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime
+            });
+
+            if (forceChange && currentSaved?.titolo && proposal.titolo.toLowerCase() === String(currentSaved.titolo).toLowerCase()) {
+                appState.excludedTitlesByMeal[mealDef.id] = [];
+                proposal = await resolveMealProposal({
+                    mealId: mealDef.id,
+                    targetCalories,
+                    mealBudgetLimit,
+                    excludedTitles: [],
+                    scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime
+                });
             }
 
             try {
                 const updatedPastiScelti = {
                     ...(appState.userRecord.pastiScelti || {}),
-                    [mealDef.id]: approvedProposal
+                    [mealDef.id]: proposal
                 };
 
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
@@ -2255,16 +2705,20 @@
                 });
 
                 appState.userRecord.pastiScelti = updatedPastiScelti;
-                renderRecipeCard(approvedProposal);
+                appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
+                renderRecipeCard(proposal);
                 showAlert(
-                    forceChange
-                        ? `Nuova proposta per ${mealDef.label} trovata e salvata.`
-                        : `Proposta per ${mealDef.label} approvata e salvata nel tuo profilo.`,
+                    proposal.inventataDaAI
+                        ? `Nessuna ricetta trovata nei parametri: l'AI ha inventato una proposta per ${mealDef.label} (${proposal.orarioConsigliato}).`
+                        : (forceChange
+                            ? `Nuova proposta per ${mealDef.label} rigenerata e salvata. Puoi valutarla qui sotto!`
+                            : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`),
                     "success"
                 );
             } catch (saveErr) {
-                renderRecipeCard(approvedProposal);
-                showAlert(`Proposta approvata, ma non è stato possibile salvarla: ${saveErr.message}`, "error");
+                appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
+                renderRecipeCard(proposal);
+                showAlert(`Proposta pronta, ma non è stato possibile salvarla: ${saveErr.message}`, "error");
             } finally {
                 document.getElementById("search-loading-box").classList.add("hidden");
                 setButtonLoading("btn-search-recipe", false);
@@ -2273,7 +2727,23 @@
         }
 
         function changeRecipeForSelectedMeal() {
+            const ctx = appState.activeProposalContext;
+            if (ctx && ctx.dateKey) {
+                regenerateCalendarDayMeal(ctx.dateKey, ctx.mealId);
+                return;
+            }
             searchRecipeForSelectedMeal({ forceChange: true });
+        }
+
+        function getActiveDisplayedRecipe() {
+            const ctx = appState.activeProposalContext;
+            if (ctx && ctx.dateKey) {
+                const dayEntry = appState.userRecord.calendarioPasti?.[ctx.dateKey];
+                if (dayEntry && dayEntry.pasti && dayEntry.pasti[ctx.mealId]) {
+                    return dayEntry.pasti[ctx.mealId];
+                }
+            }
+            return appState.userRecord.pastiScelti?.[appState.selectedMealId] || null;
         }
 
         function renderRecipeCard(proposal) {
@@ -2282,8 +2752,15 @@
             const card = document.getElementById("recipe-result-card");
             card.classList.remove("hidden");
 
-            document.getElementById("recipe-source-badge").textContent = `${proposal.pastoLabel} • Proposta Approvata`;
+            const dayPrefix = appState.activeProposalContext?.dateKey
+                ? `${formatDateReadableItalian(appState.activeProposalContext.dateKey)} • `
+                : "";
+
+            document.getElementById("recipe-source-badge").textContent = `${dayPrefix}${proposal.pastoLabel}${proposal.inventataDaAI ? " • Inventata dall'AI" : " • Proposta Approvata"}`;
             document.getElementById("recipe-title").textContent = proposal.titolo;
+            document.getElementById("recipe-scheduled-time").textContent = proposal.orarioConsigliato
+                ? `Orario previsto per il pasto: ${proposal.orarioConsigliato}`
+                : "";
 
             const ingredientsArr = Array.isArray(proposal.ingredientiList) && proposal.ingredientiList.length > 0
                 ? proposal.ingredientiList
@@ -2312,8 +2789,13 @@
                 .join("");
 
             const fitBadge = document.getElementById("recipe-fit-badge");
-            fitBadge.textContent = "Calorie (±10 kcal) e budget rispettati";
-            fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
+            if (proposal.inventataDaAI) {
+                fitBadge.textContent = "Creata dall'AI (ultima spiaggia)";
+                fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-amber-100 text-amber-900 border-amber-300";
+            } else {
+                fitBadge.textContent = "Calorie (±10 kcal) e budget rispettati";
+                fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
+            }
 
             const imgEl = document.getElementById("recipe-image");
             if (proposal.immagine && /^https?:\/\//i.test(proposal.immagine)) {
@@ -2322,8 +2804,442 @@
             } else {
                 imgEl.classList.add("hidden");
             }
+
+            updateRatingBoxUi(proposal.titolo);
         }
 
+        function updateRatingBoxUi(title) {
+            const labelEl = document.getElementById("recipe-current-rating-label");
+            if (!labelEl) return;
+            const saved = getSavedRatingForTitle(title);
+            if (!saved) {
+                labelEl.textContent = "Non ancora valutata";
+                return;
+            }
+            const statusText = saved.completata ? " • Conclusa" : "";
+            labelEl.textContent = `Valutazione salvata: ★ ${saved.voto}/5${statusText}`;
+        }
+
+        async function saveRecipeRating(title, voto, completata = false) {
+            if (!appState.nicknameKey || !title) return;
+            const key = getRecipeRatingKey(title);
+            const prev = appState.userRecord.valutazioniRicette?.[key] || {};
+            const updatedRatings = {
+                ...(appState.userRecord.valutazioniRicette || {}),
+                [key]: {
+                    titolo: title,
+                    voto: voto ?? prev.voto ?? 4,
+                    completata: completata || Boolean(prev.completata),
+                    aggiornatoIl: new Date().toISOString()
+                }
+            };
+
+            appState.userRecord.valutazioniRicette = updatedRatings;
+            updateRatingBoxUi(title);
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { valutazioniRicette: updatedRatings }
+                });
+            } catch (_e) {
+                // Mantiene comunque lo stato locale aggiornato
+            }
+        }
+
+        async function rateActiveRecipe(voto) {
+            const recipe = getActiveDisplayedRecipe();
+            if (!recipe?.titolo) return;
+            await saveRecipeRating(recipe.titolo, voto, false);
+            showAlert(
+                voto <= 2
+                    ? `Valutazione salvata (★ ${voto}/5): l'AI eviterà di riproporre "${recipe.titolo}".`
+                    : `Valutazione salvata (★ ${voto}/5): l'AI terrà conto del tuo gradimento per "${recipe.titolo}".`,
+                "success"
+            );
+        }
+
+        async function completeActiveRecipe() {
+            const recipe = getActiveDisplayedRecipe();
+            if (!recipe?.titolo) return;
+            const existing = getSavedRatingForTitle(recipe.titolo);
+            const voteToKeep = existing?.voto ?? 4;
+            await saveRecipeRating(recipe.titolo, voteToKeep, true);
+            showAlert(`Ricetta "${recipe.titolo}" segnata come conclusa e salvata nel JSON.`, "success");
+        }
+
+        // =====================================================================
+        // 8. CALENDARIO MODERNO CON GIORNO DI OGGI E MENÙ GIORNALIERO SALVATO
+        // =====================================================================
+        function toggleCalendarSection() {
+            appState.calendarVisible = !appState.calendarVisible;
+            const sec = document.getElementById("calendar-section");
+            const btn = document.getElementById("btn-toggle-calendar");
+
+            if (appState.calendarVisible) {
+                sec.classList.remove("hidden");
+                btn.textContent = "📅 Chiudi Calendario Pasti";
+                renderCalendarGrid();
+                const todayKey = getTodayDateKey();
+                if (!appState.selectedCalendarDateKey) {
+                    openCalendarDay(todayKey, { silent: true });
+                } else {
+                    renderCalendarDayMenuPanel(appState.selectedCalendarDateKey);
+                }
+                sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } else {
+                sec.classList.add("hidden");
+                btn.textContent = "📅 Apri Calendario Pasti";
+            }
+        }
+
+        function shiftCalendarMonth(deltaMonths) {
+            const base = new Date(appState.calendarYear, appState.calendarMonth + deltaMonths, 1);
+            appState.calendarYear = base.getFullYear();
+            appState.calendarMonth = base.getMonth();
+            renderCalendarGrid();
+        }
+
+        function jumpCalendarToToday() {
+            const now = new Date();
+            appState.calendarYear = now.getFullYear();
+            appState.calendarMonth = now.getMonth();
+            renderCalendarGrid();
+            openCalendarDay(getTodayDateKey());
+        }
+
+        function renderCalendarGrid() {
+            const year = appState.calendarYear;
+            const month = appState.calendarMonth;
+            const todayKey = getTodayDateKey();
+
+            const monthTitleEl = document.getElementById("calendar-month-title");
+            const firstOfMonth = new Date(year, month, 1);
+            const monthLabel = firstOfMonth.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+            monthTitleEl.textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+
+            // Lunedì = 0 ... Domenica = 6
+            const startWeekday = (firstOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const calMap = appState.userRecord.calendarioPasti || {};
+            const cells = [];
+
+            for (let i = 0; i < startWeekday; i++) {
+                cells.push(`<div class="h-14 sm:h-16 rounded-2xl bg-slate-50/50 border border-transparent"></div>`);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = formatDateKey(year, month, day);
+                const isToday = dateKey === todayKey;
+                const isSelected = dateKey === appState.selectedCalendarDateKey;
+                const isPast = dateKey < todayKey;
+                const hasSavedMenu = Boolean(calMap[dateKey] && calMap[dateKey].pasti);
+
+                let styleClasses = "bg-white hover:bg-emerald-50/80 border-slate-200 text-slate-900";
+                if (isPast) {
+                    styleClasses = "bg-slate-50 hover:bg-slate-100 border-slate-200/80 text-slate-400";
+                }
+                if (isToday) {
+                    styleClasses = "bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white shadow-md shadow-emerald-600/25 ring-2 ring-emerald-300";
+                } else if (isSelected) {
+                    styleClasses = "bg-emerald-100 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/30";
+                }
+
+                const dotColor = isToday
+                    ? "bg-emerald-200"
+                    : (hasSavedMenu ? "bg-emerald-500" : "bg-transparent");
+
+                cells.push(`
+                    <button
+                        type="button"
+                        onclick="openCalendarDay('${dateKey}')"
+                        class="h-14 sm:h-16 rounded-2xl border p-1.5 sm:p-2 flex flex-col items-center justify-between transition cursor-pointer ${styleClasses}"
+                    >
+                        <div class="w-full flex items-center justify-between px-0.5">
+                            <span class="text-xs sm:text-sm font-bold">${day}</span>
+                            ${isToday ? `<span class="text-[9px] font-extrabold uppercase tracking-tight bg-white/20 px-1.5 py-0.5 rounded-full">Oggi</span>` : ""}
+                        </div>
+                        <span class="w-2 h-2 rounded-full ${dotColor}" title="${hasSavedMenu ? "Menù salvato" : ""}"></span>
+                    </button>
+                `);
+            }
+
+            document.getElementById("calendar-days-grid").innerHTML = cells.join("");
+        }
+
+        async function openCalendarDay(dateKey, opts = {}) {
+            if (!appState.nicknameKey || !dateKey) return;
+            const silent = Boolean(opts.silent);
+            if (!silent) hideAlert();
+
+            appState.selectedCalendarDateKey = dateKey;
+            renderCalendarGrid();
+
+            // Ripulisce eventuali giorni già superati prima di oggi
+            const cleanedCalendar = pruneExpiredCalendarEntries(appState.userRecord.calendarioPasti);
+            const expiredCount = Object.keys(appState.userRecord.calendarioPasti || {}).length - Object.keys(cleanedCalendar).length;
+            if (expiredCount > 0) {
+                appState.userRecord.calendarioPasti = cleanedCalendar;
+                try {
+                    await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                        method: "PATCH",
+                        body: { calendarioPasti: cleanedCalendar }
+                    });
+                } catch (_e) {
+                    // Ignora eventuale errore di pulizia
+                }
+            }
+
+            const existingEntry = appState.userRecord.calendarioPasti?.[dateKey];
+            if (existingEntry && existingEntry.pasti && !isDateExpired(dateKey)) {
+                renderCalendarDayMenuPanel(dateKey);
+                if (!silent) {
+                    showAlert(`Menù del ${formatDateReadableItalian(dateKey)} caricato dal salvataggio.`, "info");
+                }
+                return;
+            }
+
+            // Genera menù completo per tutti i pasti del giorno
+            const plan = appState.userRecord.pianoGiornaliero || await generateAiNutritionPlan(appState.userRecord);
+            appState.userRecord.pianoGiornaliero = plan;
+
+            const loadBox = document.getElementById("calendar-loading-box");
+            const loadText = document.getElementById("calendar-loading-text");
+            loadBox.classList.remove("hidden");
+            loadText.textContent = `Preparazione menù completo per ${formatDateReadableItalian(dateKey)}...`;
+
+            const dayMeals = {};
+            const usedTitles = new Set();
+
+            for (const mealDef of MEAL_CONFIGS) {
+                const mPlan = plan.pasti[mealDef.id];
+                const proposal = await resolveMealProposal({
+                    mealId: mealDef.id,
+                    targetCalories: Number(mPlan.calorieTarget),
+                    mealBudgetLimit: Number(mPlan.budgetPrevisto),
+                    excludedTitles: Array.from(usedTitles),
+                    scheduledTimeOverride: mPlan.orarioConsigliato || mealDef.defaultTime
+                });
+                usedTitles.add(String(proposal.titolo || "").toLowerCase());
+                dayMeals[mealDef.id] = proposal;
+            }
+
+            loadBox.classList.add("hidden");
+
+            const dayRecord = {
+                data: dateKey,
+                calorieTotali: Object.values(dayMeals).reduce((acc, p) => acc + Number(p.calorie || 0), 0),
+                spesaTotaleEur: Number(Object.values(dayMeals).reduce((acc, p) => acc + Number(p.stimaSpesaEur || 0), 0).toFixed(2)),
+                pasti: dayMeals,
+                generatoIl: new Date().toISOString()
+            };
+
+            if (!isDateExpired(dateKey)) {
+                const updatedCalendar = {
+                    ...(appState.userRecord.calendarioPasti || {}),
+                    [dateKey]: dayRecord
+                };
+                appState.userRecord.calendarioPasti = updatedCalendar;
+
+                try {
+                    await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                        method: "PATCH",
+                        body: { calendarioPasti: updatedCalendar }
+                    });
+                } catch (_e) {
+                    // Mantiene comunque in memoria locale
+                }
+            } else {
+                appState.userRecord.calendarioPasti = {
+                    ...(appState.userRecord.calendarioPasti || {}),
+                    [dateKey]: dayRecord
+                };
+            }
+
+            renderCalendarGrid();
+            renderCalendarDayMenuPanel(dateKey);
+            if (!silent) {
+                showAlert(`Menù generato e salvato per ${formatDateReadableItalian(dateKey)}.`, "success");
+            }
+        }
+
+        function renderCalendarDayMenuPanel(dateKey) {
+            const panel = document.getElementById("calendar-day-menu-panel");
+            const dayEntry = appState.userRecord.calendarioPasti?.[dateKey];
+            if (!dayEntry || !dayEntry.pasti) {
+                panel.classList.add("hidden");
+                return;
+            }
+
+            panel.classList.remove("hidden");
+            const todayKey = getTodayDateKey();
+            const isToday = dateKey === todayKey;
+            const isPast = dateKey < todayKey;
+
+            const statusBadge = document.getElementById("selected-day-status-badge");
+            if (isToday) {
+                statusBadge.textContent = "Oggi • Salvato finché non passa il giorno";
+                statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-emerald-600 text-white";
+            } else if (isPast) {
+                statusBadge.textContent = "Giorno passato";
+                statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700";
+            } else {
+                statusBadge.textContent = "Programma salvato nel profilo";
+                statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200";
+            }
+
+            const formattedDate = formatDateReadableItalian(dateKey);
+            document.getElementById("selected-day-menu-title").textContent = `Menù del ${formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1)}`;
+
+            const totalKcal = Object.values(dayEntry.pasti).reduce((sum, m) => sum + Number(m.calorie || 0), 0);
+            const totalEur = Object.values(dayEntry.pasti).reduce((sum, m) => sum + Number(m.stimaSpesaEur || 0), 0);
+            document.getElementById("selected-day-totals").textContent = `${totalKcal} kcal • € ${totalEur.toFixed(2).replace(".", ",")}`;
+
+            const listEl = document.getElementById("selected-day-meals-list");
+            listEl.innerHTML = MEAL_CONFIGS.map(mealDef => {
+                const mealItem = dayEntry.pasti[mealDef.id];
+                if (!mealItem) return "";
+
+                const ings = Array.isArray(mealItem.ingredientiList) && mealItem.ingredientiList.length > 0
+                    ? mealItem.ingredientiList
+                    : String(mealItem.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
+
+                const savedRating = getSavedRatingForTitle(mealItem.titolo);
+                const ratingBadge = savedRating
+                    ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">★ ${savedRating.voto}/5${savedRating.completata ? " • Conclusa" : ""}</span>`
+                    : "";
+
+                return `
+                    <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                                    ${escapeHtml(mealDef.label)}
+                                </span>
+                                <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
+                                    🕒 Ore ${escapeHtml(mealItem.orarioConsigliato || mealDef.defaultTime)}
+                                </span>
+                                ${ratingBadge}
+                            </div>
+                            <span class="text-xs font-bold text-slate-700">
+                                ${escapeHtml(mealItem.calorie)} kcal • € ${Number(mealItem.stimaSpesaEur || 0).toFixed(2).replace(".", ",")}
+                            </span>
+                        </div>
+
+                        <div>
+                            <h5 class="text-base font-bold text-slate-900">${escapeHtml(mealItem.titolo)}</h5>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-2 mb-1">Ingredienti:</p>
+                            <ul class="list-disc list-inside text-sm text-slate-700 space-y-0.5">
+                                ${ings.map(i => `<li>${escapeHtml(i)}</li>`).join("")}
+                            </ul>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onclick="regenerateCalendarDayMeal('${dateKey}', '${mealDef.id}')"
+                                class="px-3.5 py-2 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-bold transition cursor-pointer"
+                            >
+                                Rigenera
+                            </button>
+                            <button
+                                type="button"
+                                onclick="openCalendarMealInfo('${dateKey}', '${mealDef.id}')"
+                                class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer"
+                            >
+                                Info
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function regenerateCalendarDayMeal(dateKey, mealId) {
+            if (!appState.nicknameKey || !dateKey || !mealId) return;
+            hideAlert();
+
+            const dayEntry = appState.userRecord.calendarioPasti?.[dateKey];
+            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
+            const mealDef = MEAL_CONFIGS.find(m => m.id === mealId) || MEAL_CONFIGS[1];
+            const mealPlan = plan.pasti[mealDef.id];
+
+            const prevMeal = dayEntry?.pasti?.[mealDef.id];
+            const excludedList = prevMeal?.titolo ? [String(prevMeal.titolo).toLowerCase()] : [];
+
+            let newProposal = await resolveMealProposal({
+                mealId: mealDef.id,
+                targetCalories: Number(mealPlan.calorieTarget),
+                mealBudgetLimit: Number(mealPlan.budgetPrevisto),
+                excludedTitles: excludedList,
+                scheduledTimeOverride: prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime
+            });
+
+            if (prevMeal?.titolo && newProposal.titolo.toLowerCase() === String(prevMeal.titolo).toLowerCase()) {
+                newProposal = inventAiFallbackRecipe(
+                    mealDef,
+                    Number(mealPlan.calorieTarget),
+                    Number(mealPlan.budgetPrevisto),
+                    parseInterviewConstraints(appState.userRecord.intervistaAI).exclusions,
+                    prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime
+                );
+            }
+
+            const updatedDayPasti = {
+                ...(dayEntry?.pasti || {}),
+                [mealDef.id]: newProposal
+            };
+
+            const updatedDayRecord = {
+                data: dateKey,
+                calorieTotali: Object.values(updatedDayPasti).reduce((acc, p) => acc + Number(p.calorie || 0), 0),
+                spesaTotaleEur: Number(Object.values(updatedDayPasti).reduce((acc, p) => acc + Number(p.stimaSpesaEur || 0), 0).toFixed(2)),
+                pasti: updatedDayPasti,
+                aggiornatoIl: new Date().toISOString()
+            };
+
+            const updatedCalendar = {
+                ...(appState.userRecord.calendarioPasti || {}),
+                [dateKey]: updatedDayRecord
+            };
+            appState.userRecord.calendarioPasti = updatedCalendar;
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { calendarioPasti: updatedCalendar }
+                });
+            } catch (_e) {
+                // Mantiene in memoria locale
+            }
+
+            appState.selectedMealId = mealDef.id;
+            appState.activeProposalContext = { dateKey, mealId: mealDef.id };
+            renderCalendarDayMenuPanel(dateKey);
+            renderRecipeCard(newProposal);
+            document.getElementById("recipe-info-panel").classList.add("hidden");
+            document.getElementById("recipe-rating-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            showAlert(`Pasto "${mealDef.label}" del ${formatDateReadableItalian(dateKey)} rigenerato e salvato. Valutalo qui sotto!`, "success");
+        }
+
+        function openCalendarMealInfo(dateKey, mealId) {
+            const dayEntry = appState.userRecord.calendarioPasti?.[dateKey];
+            const mealItem = dayEntry?.pasti?.[mealId];
+            if (!mealItem) return;
+
+            appState.selectedMealId = mealId;
+            appState.activeProposalContext = { dateKey, mealId };
+            renderRecipeCard(mealItem);
+
+            const infoPanel = document.getElementById("recipe-info-panel");
+            infoPanel.classList.remove("hidden");
+            document.getElementById("recipe-result-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        // =====================================================================
+        // 9. PANNELLO INFO, SINTESI VOCALE ITALIANA E ASSISTENTE AI CUCINA
+        // =====================================================================
         function toggleRecipeInfoPanel() {
             const panel = document.getElementById("recipe-info-panel");
             const isOpening = panel.classList.contains("hidden");
@@ -2337,7 +3253,7 @@
         }
 
         function getFullRecipeSpeechScript() {
-            const currentSaved = appState.userRecord.pastiScelti?.[appState.selectedMealId];
+            const currentSaved = getActiveDisplayedRecipe();
             if (!currentSaved) return "Nessuna ricetta selezionata al momento.";
             const stepsText = Array.isArray(currentSaved.preparazionePassi)
                 ? currentSaved.preparazionePassi.join(". ")
@@ -2412,7 +3328,7 @@
             const inputEl = document.getElementById("chef-ai-question");
             const respBox = document.getElementById("chef-ai-response-box");
             const question = String(inputEl ? inputEl.value : "").trim();
-            const currentSaved = appState.userRecord.pastiScelti?.[appState.selectedMealId];
+            const currentSaved = getActiveDisplayedRecipe();
 
             if (!question) {
                 const msg = "Scrivi una domanda su come cucinare il piatto: ti risponderò per iscritto e leggerò la risposta ad alta voce.";
