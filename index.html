@@ -46,7 +46,7 @@
     <main class="w-full max-w-4xl bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100 overflow-hidden fade-in">
 
         <!-- Header verde smeraldo -->
-        <header class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5 space-y-3">
+        <header id="main-app-header" class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5 space-y-3">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-11 h-11 rounded-2xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center shrink-0">
@@ -108,7 +108,7 @@
         </div>
 
         <!-- Corpo principale -->
-        <div class="p-5 sm:p-7 space-y-6">
+        <div id="main-content-body" class="p-5 sm:p-7 space-y-6">
 
             <!-- SCHERMATA 0: LOGIN / REGISTRAZIONE -->
             <section id="view-login" class="space-y-5 fade-in">
@@ -434,12 +434,11 @@
                                 Premi su un giorno per generare o aprire il menù completo del giorno (salvato finché il giorno non è superato o rigenerato).
                             </p>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                             <button
                                 type="button"
                                 onclick="shiftCalendarMonth(-1)"
                                 class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-xs font-bold text-slate-800 cursor-pointer"
-                                title="Mese precedente"
                             >
                                 ← Mese prec.
                             </button>
@@ -454,7 +453,6 @@
                                 type="button"
                                 onclick="shiftCalendarMonth(1)"
                                 class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-xs font-bold text-slate-800 cursor-pointer"
-                                title="Mese successivo"
                             >
                                 Mese succ. →
                             </button>
@@ -484,7 +482,7 @@
                         <span id="calendar-loading-text">Preparazione menù del giorno in corso...</span>
                     </div>
 
-                    <!-- Dettaglio menù del giorno selezionato (tutti i pasti con orario, piatto, ingredienti, Info e Rigenera) -->
+                    <!-- Dettaglio menù del giorno selezionato -->
                     <div id="calendar-day-menu-panel" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-3">
                             <div>
@@ -545,11 +543,11 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                         </svg>
-                        <span>Ricerca della proposta ideale in corso...</span>
+                        <span id="search-loading-text">Ricerca della proposta ideale in corso...</span>
                     </div>
                 </div>
 
-                <!-- Card risultato ricetta completa: Ingredienti prima, poi pulsanti Cambia e Info in fondo -->
+                <!-- Card risultato ricetta completa: Ingredienti prima, poi valutazione e pulsanti Rigenera e Info -->
                 <div id="recipe-result-card" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
                     <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
                         <div class="space-y-1.5 flex-1 min-w-0">
@@ -596,7 +594,7 @@
                         <p id="recipe-details-note" class="text-xs text-slate-600 leading-relaxed"></p>
                     </div>
 
-                    <!-- Box valutazione ricetta (visibile a ricetta conclusa o dopo Rigenera) -->
+                    <!-- Box valutazione ricetta -->
                     <div id="recipe-rating-box" class="bg-white border border-amber-200 rounded-2xl p-4 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Valuta questa ricetta per l'AI</p>
@@ -616,75 +614,7 @@
                         </div>
                     </div>
 
-                    <!-- Pannello espandibile INFO: Ricetta pronta + Assistente Vocale AI -->
-                    <div id="recipe-info-panel" class="hidden bg-white rounded-2xl border border-emerald-300 p-4 sm:p-5 space-y-4 fade-in">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                            <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Guida alla Preparazione</span>
-                                <h5 class="text-base sm:text-lg font-bold text-slate-900">Ricetta pronta e Assistente Vocale AI</h5>
-                            </div>
-                            <button
-                                type="button"
-                                onclick="speakTextAloud(getFullRecipeSpeechScript())"
-                                class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition cursor-pointer"
-                            >
-                                🔊 Leggi ricetta
-                            </button>
-                        </div>
-
-                        <div class="space-y-2">
-                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Come cucinarlo passo-passo</p>
-                            <ol id="recipe-steps-list" class="list-decimal list-inside space-y-1.5 text-sm text-slate-800 leading-relaxed"></ol>
-                        </div>
-
-                        <!-- Assistente AI per la cucina con risposta scritta + lettura vocale -->
-                        <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Assistente Vocale AI Cucina</p>
-                                <div class="flex items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onclick="replayLastChefReply()"
-                                        class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
-                                    >
-                                        🔊 Rileggi risposta
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onclick="stopSpeechAloud()"
-                                        class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
-                                    >
-                                        Ferma voce
-                                    </button>
-                                </div>
-                            </div>
-                            <p class="text-xs text-slate-600">
-                                Chiedi aiuto per cucinare (es. *"Come cuocere bene?"*, *"Posso sostituire un ingrediente?"*, *"Quanto tempo ci vuole?"*): l'AI scrive la risposta e la legge ad alta voce.
-                            </p>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input
-                                    type="text"
-                                    id="chef-ai-question"
-                                    placeholder="Scrivi una domanda su come cucinare..."
-                                    onkeydown="if(event.key==='Enter'){event.preventDefault();askChefAssistant();}"
-                                    class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm text-slate-900"
-                                >
-                                <button
-                                    type="button"
-                                    id="btn-ask-chef-ai"
-                                    onclick="askChefAssistant()"
-                                    class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
-                                >
-                                    Chiedi all'AI
-                                </button>
-                            </div>
-                            <div id="chef-ai-response-box" class="bg-white border border-emerald-200/80 rounded-xl p-3 text-sm text-slate-800 leading-relaxed">
-                                Ciao! Sono il tuo assistente AI per la cucina. Scrivi una domanda qui sopra: ti risponderò per iscritto e leggerò la risposta ad alta voce.
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Due pulsanti in fondo: CAMBIA / RIGENERA e INFO -->
+                    <!-- Due pulsanti in fondo: RIGENERA e INFO (apre la pagina dedicata Info) -->
                     <div class="pt-2 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                             type="button"
@@ -697,7 +627,7 @@
                         <button
                             type="button"
                             id="btn-info-recipe"
-                            onclick="toggleRecipeInfoPanel()"
+                            onclick="openDedicatedRecipeInfoPage()"
                             class="py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <span>Info</span>
@@ -705,6 +635,108 @@
                     </div>
                 </div>
 
+            </section>
+
+            <!-- SCHERMATA DEDICATA INFO RICETTA (SOSTITUISCE IL RESTO, CON FRECCETTA INDIETRO + AI CHE SCRIVE E PARLA) -->
+            <section id="view-recipe-info" class="hidden space-y-5 fade-in">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <button
+                        type="button"
+                        id="btn-back-from-info"
+                        onclick="closeDedicatedRecipeInfoPage()"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-emerald-100 text-slate-900 hover:text-emerald-900 border border-slate-300 font-bold text-sm transition cursor-pointer"
+                        aria-label="Torna indietro"
+                    >
+                        <span class="text-lg leading-none">←</span>
+                        <span>Indietro</span>
+                    </button>
+                    <span id="info-page-meal-tag" class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Dettagli Ricetta
+                    </span>
+                </div>
+
+                <div class="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+                        <div class="space-y-1.5 flex-1 min-w-0">
+                            <h2 id="info-page-title" class="text-xl sm:text-2xl font-bold text-slate-900"></h2>
+                            <p id="info-page-meta" class="text-xs sm:text-sm font-semibold text-emerald-800"></p>
+                        </div>
+                        <img
+                            id="info-page-image"
+                            src=""
+                            alt="Immagine ricetta"
+                            onerror="this.classList.add('hidden')"
+                            class="hidden w-full sm:w-32 h-28 object-cover rounded-2xl border border-emerald-200 shrink-0"
+                        >
+                    </div>
+
+                    <!-- Ingredienti completi -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti</p>
+                        <ul id="info-page-ingredients" class="list-disc list-inside space-y-1 text-sm font-medium text-slate-800"></ul>
+                    </div>
+
+                    <!-- Preparazione passo-passo -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Preparazione passo-passo</p>
+                            <button
+                                type="button"
+                                onclick="speakTextAloud(getFullRecipeSpeechScript())"
+                                class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition cursor-pointer"
+                            >
+                                🔊 Leggi ricetta ad alta voce
+                            </button>
+                        </div>
+                        <ol id="info-page-steps" class="list-decimal list-inside space-y-2 text-sm text-slate-800 leading-relaxed"></ol>
+                    </div>
+
+                    <!-- Assistente AI che SCRIVE e PARLA sulla ricetta -->
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Assistente AI Cucina (Scrive e Parla)</p>
+                            <div class="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    onclick="replayLastChefReply()"
+                                    class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
+                                >
+                                    🔊 Rileggi risposta
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="stopSpeechAloud()"
+                                    class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                                >
+                                    Ferma voce
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            Scrivi una domanda su tempi, cottura, ingredienti o sostituzioni: l'AI scrive la risposta qui sotto e la legge ad alta voce.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                id="chef-ai-question"
+                                placeholder="Scrivi una domanda sulla ricetta..."
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();askChefAssistant();}"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm text-slate-900"
+                            >
+                            <button
+                                type="button"
+                                id="btn-ask-chef-ai"
+                                onclick="askChefAssistant()"
+                                class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+                            >
+                                Chiedi all'AI
+                            </button>
+                        </div>
+                        <div id="chef-ai-response-box" class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5 text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                            Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.
+                        </div>
+                    </div>
+                </div>
             </section>
 
         </div>
@@ -888,7 +920,7 @@
                         baseCalories: 595,
                         baseCostEur: 4.15,
                         steps: [
-                            "Cuoci il riso in acqua salata, scolalo e fallo intiepidire sotto un filo d'acqua o in una ciotola larga.",
+                            "Cuoci il riso in acqua salata, scolalo e fallo intiepidire.",
                             "Unisci i filetti di tonno sgocciolati, i pomodorini a spicchi e l'insalata fresca tagliata.",
                             "Condisci con olio extravergine d'oliva, mescola bene e servi."
                         ]
@@ -1069,6 +1101,7 @@
             nicknameKey: "",
             nicknameDisplay: "",
             currentStep: 1,
+            previousViewBeforeInfo: "view-dashboard",
             interviewIndex: 0,
             selectedMealId: "pranzo",
             calendarVisible: false,
@@ -1080,7 +1113,7 @@
                 mealId: "pranzo"
             },
             excludedTitlesByMeal: {},
-            lastChefReply: "Ciao! Sono il tuo assistente AI per la cucina. Scrivi una domanda qui sopra: ti risponderò per iscritto e leggerò la risposta ad alta voce.",
+            lastChefReply: "Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.",
             userRecord: {
                 nickname: "",
                 password: "",
@@ -1304,7 +1337,8 @@
                 "view-step-2",
                 "view-step-3",
                 "view-step-4",
-                "view-dashboard"
+                "view-dashboard",
+                "view-recipe-info"
             ];
             allSections.forEach(id => {
                 const el = document.getElementById(id);
@@ -1314,6 +1348,24 @@
             const target = document.getElementById(sectionId);
             if (target) {
                 target.classList.remove("hidden");
+            }
+
+            const mainHeader = document.getElementById("main-app-header");
+            const mainBody = document.getElementById("main-content-body");
+            if (sectionId === "view-recipe-info") {
+                if (mainHeader) mainHeader.classList.add("hidden");
+                if (mainBody) {
+                    mainBody.classList.remove("p-5", "sm:p-7", "space-y-6");
+                    mainBody.classList.add("p-4", "sm:p-6");
+                }
+                return;
+            } else {
+                stopSpeechAloud();
+                if (mainHeader) mainHeader.classList.remove("hidden");
+                if (mainBody) {
+                    mainBody.classList.remove("p-4", "sm:p-6");
+                    mainBody.classList.add("p-5", "sm:p-7", "space-y-6");
+                }
             }
 
             const progressWrap = document.getElementById("wizard-progress-wrap");
@@ -1487,6 +1539,7 @@
             appState.nicknameKey = "";
             appState.nicknameDisplay = "";
             appState.currentStep = 1;
+            appState.previousViewBeforeInfo = "view-dashboard";
             appState.interviewIndex = 0;
             appState.calendarVisible = false;
             appState.calendarYear = dNow.getFullYear();
@@ -1512,7 +1565,6 @@
             document.getElementById("user-controls").classList.add("hidden");
             document.getElementById("user-controls").classList.remove("flex");
             document.getElementById("recipe-result-card").classList.add("hidden");
-            document.getElementById("recipe-info-panel").classList.add("hidden");
             document.getElementById("calendar-section").classList.add("hidden");
             document.getElementById("calendar-day-menu-panel").classList.add("hidden");
             hideAlert();
@@ -1866,7 +1918,6 @@
                 const cat = String(entry.dati_estratti?.categoria || "").toLowerCase();
                 const ans = String(entry.risposta || "").toLowerCase();
 
-                // Estrazione orari (Domanda 1)
                 if (cat === "orari_pasti" || entry.numero === 1) {
                     const timeMatches = Array.from(ans.matchAll(/\b([01]?\d|2[0-3])[:.](\d{2})\b/g)).map(m => {
                         const hh = String(m[1]).padStart(2, "0");
@@ -1878,7 +1929,6 @@
                     if (timeMatches[2]) customTimes.cena = timeMatches[2];
                 }
 
-                // Esclusioni e preferenze (Domanda 2)
                 const noMatches = ans.matchAll(/\b(?:no|senza|evito|allergi[ac]\s+a|intollerante\s+a)\s+([a-zàèéìòóù\s]{3,25})/gi);
                 for (const m of noMatches) {
                     const rawItem = m[1].split(/[.,;\n]/)[0].trim();
@@ -1894,7 +1944,6 @@
                         .forEach(item => allowedProduce.add(item));
                 }
 
-                // Tempi di cucina (Domanda 3)
                 const colTime = ans.match(/colazione[^\d]{0,20}(\d{1,2})\s*minut/i);
                 if (colTime) prepLimits.colazione = Number(colTime[1]);
 
@@ -1904,7 +1953,6 @@
                 const cenTime = ans.match(/cena[^\d]{0,20}(\d{1,2})\s*minut/i);
                 if (cenTime) prepLimits.cena = Number(cenTime[1]);
 
-                // Spuntini e bevande (Domanda 4)
                 if (cat === "spuntini_bevande" || entry.numero === 4) {
                     if (/due spuntini|2 spuntini|mattina e pomeriggio/i.test(ans)) snackCount = 2;
                     else if (/nessun spuntino|no spuntini|mai spuntini/i.test(ans)) snackCount = 0;
@@ -1914,7 +1962,6 @@
                     });
                 }
 
-                // Attività fisica (Domanda 5)
                 if (cat === "attivita_fisica" || entry.numero === 5) {
                     if (/sedentari|nessun|poco|mai/i.test(ans) && !/cammin|palestra|corsa|ginnastica|nuoto|sport|bici/i.test(ans)) {
                         activityFactor = 1.25;
@@ -1953,11 +2000,8 @@
 
             const pesoAttuale = Number.isFinite(rawPesoAttuale) && rawPesoAttuale > 0 ? rawPesoAttuale : 70;
             const pesoObiettivo = Number.isFinite(rawPesoObiettivo) && rawPesoObiettivo > 0 ? rawPesoObiettivo : pesoAttuale;
-
-            // Peso fisiologico di riferimento per il fabbisogno energetico anche se l'utente digita numeri fuori scala
             const metabolicWeight = Math.min(220, Math.max(38, pesoAttuale));
 
-            // Peso delle quantità abituali selezionate nello Step 2
             let qtyBiasKcal = 0;
             cibi.forEach(c => {
                 if (c.quantita === "Abbondante") qtyBiasKcal += 35;
@@ -1977,7 +2021,6 @@
             const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 70;
             const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
 
-            // Ripartizione calorie e budget adattata a spuntini e preferenze
             const shares = constraints.snackCount === 0
                 ? { colazione: 0.25, pranzo: 0.40, spuntino: 0.05, cena: 0.30 }
                 : { colazione: 0.20, pranzo: 0.35, spuntino: 0.10, cena: 0.35 };
@@ -2024,7 +2067,6 @@
             const baselinePlan = computeDeterministicAiPlan(record);
             const constraints = parseInterviewConstraints(record.intervistaAI);
 
-            // Chiamata AI opzionale leggera via endpoint pubblico gratuito Pollinations con fallback istantaneo al calcolo deterministico AI
             try {
                 const summaryPrompt = [
                     `Calcola in JSON un piano giornaliero realistico per ${record.nickname || "utente"}:`,
@@ -2045,10 +2087,7 @@
                         const aiKcal = Number(parsed.calorieGiornaliere);
                         if (Number.isFinite(aiKcal) && aiKcal >= 1250 && aiKcal <= 4200) {
                             const roundedKcal = Math.round(aiKcal / 10) * 10;
-                            const updated = computeDeterministicAiPlan({
-                                ...record,
-                                // Mantiene coerenza con l'AI se nel range sensato
-                            });
+                            const updated = computeDeterministicAiPlan(record);
                             updated.calorieGiornaliere = roundedKcal;
                             let alloc = 0;
                             MEAL_CONFIGS.forEach((m, i) => {
@@ -2067,7 +2106,7 @@
                     }
                 }
             } catch (_e) {
-                // Usa il calcolo AI locale completo e istantaneo senza ritardi
+                // Usa il calcolo AI deterministico
             }
 
             return baselinePlan;
@@ -2295,7 +2334,7 @@
             };
         }
 
-        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1, budgetCapEur = null) {
+        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1) {
             const safeFactor = Number.isFinite(portionFactor) && portionFactor > 0 ? portionFactor : 1;
             const rawCents = Number(apiRecipe?.pricePerServing);
             let rawEur;
@@ -2308,12 +2347,7 @@
                 rawEur = baseCost * safeFactor;
             }
 
-            let clampedEur = Math.min(9.50, Math.max(1.20, rawEur));
-            if (Number.isFinite(budgetCapEur) && budgetCapEur > 0 && clampedEur > budgetCapEur) {
-                // Se il costo base del candidato è moderato, non forzare oltre budget; se è un'invenzione AI rispetta sempre il budget
-                return Number(clampedEur.toFixed(2));
-            }
-            return Number(clampedEur.toFixed(2));
+            return Number(Math.min(9.50, Math.max(1.20, rawEur)).toFixed(2));
         }
 
         function recipeViolatesExclusions(recipe, exclusions = []) {
@@ -2340,13 +2374,11 @@
             return fallbackSteps;
         }
 
-        // Ultima spiaggia: l'AI inventa sul momento una ricetta coerente con dati sensati
         function inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "") {
             const timeLabel = scheduledTime || mealDef.defaultTime;
             const safeCalories = Math.max(60, Math.round(targetCalories));
-            const safeBudget = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0
-                ? Number(Math.min(mealBudgetLimit, Math.max(1.10, Number((mealBudgetLimit * 0.85).toFixed(2)))).toFixed(2))
-                : 2.50;
+            const budgetCap = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0 ? mealBudgetLimit : 2.50;
+            const safeBudget = Number(Math.min(budgetCap, Math.max(0.80, Number((budgetCap * 0.85).toFixed(2)))).toFixed(2));
 
             const isAllowed = (ing) => !exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex));
 
@@ -2406,7 +2438,7 @@
                 calorie: safeCalories,
                 targetCalorie: safeCalories,
                 stimaSpesaEur: safeBudget,
-                budgetPrevistoEur: mealBudgetLimit,
+                budgetPrevistoEur: budgetCap,
                 tempoPreparazioneMin: tpl.prepMin,
                 ingredientiList: finalIngredients,
                 ingredienti: finalIngredients.join(", "),
@@ -2470,8 +2502,7 @@
                         const independentPriceEur = calculateIndependentPortionPriceEur(
                             item,
                             primaryCandidate,
-                            calibrated.portionFactor,
-                            mealBudgetLimit
+                            calibrated.portionFactor
                         );
 
                         if (independentPriceEur <= mealBudgetLimit) {
@@ -2509,10 +2540,9 @@
                     }
                 }
             } catch (_err) {
-                // Prosegue verso candidati locali e infine ultima spiaggia AI
+                // Prosegue verso candidati interni e ultima spiaggia AI
             }
 
-            // Seconda fase: candidati interni calibrati evitando cibi non graditi o già esclusi
             for (const cand of selection.rankedCandidates) {
                 if (excludedSet.has(cand.italianFood.toLowerCase())) continue;
                 if (isRecipeDislikedByUser(cand.italianFood)) continue;
@@ -2529,8 +2559,7 @@
                 const independentPriceEur = calculateIndependentPortionPriceEur(
                     null,
                     cand,
-                    calibrated.portionFactor,
-                    mealBudgetLimit
+                    calibrated.portionFactor
                 );
 
                 if (independentPriceEur <= mealBudgetLimit) {
@@ -2563,12 +2592,11 @@
                 }
             }
 
-            // Ultima spiaggia: l'AI inventa sul momento con dati sensati
             return inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, selection.exclusions, finalTime);
         }
 
         // =====================================================================
-        // 7. DASHBOARD, RICERCA SINGOLA, VALUTAZIONI E ASSISTENTE VOCALE AI
+        // 7. DASHBOARD, RICERCA SINGOLA, VALUTAZIONI E ASSISTENTE AI (SCRIVE E PARLA)
         // =====================================================================
         function renderDashboard() {
             const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
@@ -2627,8 +2655,6 @@
             document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
             document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
 
-            document.getElementById("recipe-info-panel").classList.add("hidden");
-
             const savedMealRecipe = appState.userRecord.pastiScelti && appState.userRecord.pastiScelti[appState.selectedMealId];
             if (savedMealRecipe) {
                 appState.activeProposalContext = { dateKey: null, mealId: appState.selectedMealId };
@@ -2644,7 +2670,6 @@
 
         function selectMeal(mealId) {
             if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
-            stopSpeechAloud();
             appState.selectedMealId = mealId;
             hideAlert();
             renderDashboard();
@@ -2668,8 +2693,9 @@
                 appState.excludedTitlesByMeal[mealDef.id] = Array.from(excludedSet);
             }
 
-            document.getElementById("recipe-result-card").classList.add("hidden");
-            document.getElementById("recipe-info-panel").classList.add("hidden");
+            document.getElementById("search-loading-text").textContent = forceChange
+                ? `Rigenerazione proposta per ${mealDef.label} in corso...`
+                : "Ricerca della proposta ideale in corso...";
             document.getElementById("search-loading-box").classList.remove("hidden");
             setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
             setButtonLoading("btn-change-recipe", true, "Rigenero...");
@@ -2683,14 +2709,13 @@
             });
 
             if (forceChange && currentSaved?.titolo && proposal.titolo.toLowerCase() === String(currentSaved.titolo).toLowerCase()) {
-                appState.excludedTitlesByMeal[mealDef.id] = [];
-                proposal = await resolveMealProposal({
-                    mealId: mealDef.id,
+                proposal = inventAiFallbackRecipe(
+                    mealDef,
                     targetCalories,
                     mealBudgetLimit,
-                    excludedTitles: [],
-                    scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime
-                });
+                    parseInterviewConstraints(appState.userRecord.intervistaAI).exclusions,
+                    mealPlan.orarioConsigliato || mealDef.defaultTime
+                );
             }
 
             try {
@@ -2711,7 +2736,7 @@
                     proposal.inventataDaAI
                         ? `Nessuna ricetta trovata nei parametri: l'AI ha inventato una proposta per ${mealDef.label} (${proposal.orarioConsigliato}).`
                         : (forceChange
-                            ? `Nuova proposta per ${mealDef.label} rigenerata e salvata. Puoi valutarla qui sotto!`
+                            ? `Nuova proposta per ${mealDef.label} rigenerata e salvata. Valutala qui sotto!`
                             : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`),
                     "success"
                 );
@@ -2776,18 +2801,6 @@
             document.getElementById("recipe-prep-time").textContent = `${proposal.tempoPreparazioneMin} min`;
             document.getElementById("recipe-details-note").textContent = proposal.note;
 
-            const stepsArr = Array.isArray(proposal.preparazionePassi) && proposal.preparazionePassi.length > 0
-                ? proposal.preparazionePassi
-                : [
-                    "Prepara tutti gli ingredienti indicati nella lista in alto.",
-                    "Cuoci con attenzione controllando la consistenza e i tempi di cottura.",
-                    "Servi la porzione pronta."
-                ];
-
-            document.getElementById("recipe-steps-list").innerHTML = stepsArr
-                .map(step => `<li>${escapeHtml(step)}</li>`)
-                .join("");
-
             const fitBadge = document.getElementById("recipe-fit-badge");
             if (proposal.inventataDaAI) {
                 fitBadge.textContent = "Creata dall'AI (ultima spiaggia)";
@@ -2836,6 +2849,10 @@
 
             appState.userRecord.valutazioniRicette = updatedRatings;
             updateRatingBoxUi(title);
+
+            if (appState.selectedCalendarDateKey && appState.calendarVisible) {
+                renderCalendarDayMenuPanel(appState.selectedCalendarDateKey);
+            }
 
             try {
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
@@ -2918,7 +2935,6 @@
             const monthLabel = firstOfMonth.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
             monthTitleEl.textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
-            // Lunedì = 0 ... Domenica = 6
             const startWeekday = (firstOfMonth.getDay() + 6) % 7;
             const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -2976,7 +2992,6 @@
             appState.selectedCalendarDateKey = dateKey;
             renderCalendarGrid();
 
-            // Ripulisce eventuali giorni già superati prima di oggi
             const cleanedCalendar = pruneExpiredCalendarEntries(appState.userRecord.calendarioPasti);
             const expiredCount = Object.keys(appState.userRecord.calendarioPasti || {}).length - Object.keys(cleanedCalendar).length;
             if (expiredCount > 0) {
@@ -3000,7 +3015,6 @@
                 return;
             }
 
-            // Genera menù completo per tutti i pasti del giorno
             const plan = appState.userRecord.pianoGiornaliero || await generateAiNutritionPlan(appState.userRecord);
             appState.userRecord.pianoGiornaliero = plan;
 
@@ -3048,7 +3062,7 @@
                         body: { calendarioPasti: updatedCalendar }
                     });
                 } catch (_e) {
-                    // Mantiene comunque in memoria locale
+                    // Mantiene in memoria locale
                 }
             } else {
                 appState.userRecord.calendarioPasti = {
@@ -3145,7 +3159,7 @@
                             </button>
                             <button
                                 type="button"
-                                onclick="openCalendarMealInfo('${dateKey}', '${mealDef.id}')"
+                                onclick="openDedicatedRecipeInfoPage({ dateKey: '${dateKey}', mealId: '${mealDef.id}' })"
                                 class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer"
                             >
                                 Info
@@ -3218,37 +3232,88 @@
             appState.activeProposalContext = { dateKey, mealId: mealDef.id };
             renderCalendarDayMenuPanel(dateKey);
             renderRecipeCard(newProposal);
-            document.getElementById("recipe-info-panel").classList.add("hidden");
             document.getElementById("recipe-rating-box").scrollIntoView({ behavior: "smooth", block: "nearest" });
             showAlert(`Pasto "${mealDef.label}" del ${formatDateReadableItalian(dateKey)} rigenerato e salvato. Valutalo qui sotto!`, "success");
         }
 
-        function openCalendarMealInfo(dateKey, mealId) {
-            const dayEntry = appState.userRecord.calendarioPasti?.[dateKey];
-            const mealItem = dayEntry?.pasti?.[mealId];
-            if (!mealItem) return;
+        // =====================================================================
+        // 9. PAGINA DEDICATA INFO (SOSTITUISCE IL RESTO + FRECCETTA) E AI CHE SCRIVE + PARLA
+        // =====================================================================
+        function openDedicatedRecipeInfoPage(overrideContext = null) {
+            if (overrideContext && overrideContext.mealId) {
+                appState.selectedMealId = overrideContext.mealId;
+                appState.activeProposalContext = {
+                    dateKey: overrideContext.dateKey || null,
+                    mealId: overrideContext.mealId
+                };
+            }
 
-            appState.selectedMealId = mealId;
-            appState.activeProposalContext = { dateKey, mealId };
-            renderRecipeCard(mealItem);
+            const recipe = getActiveDisplayedRecipe();
+            if (!recipe || !recipe.titolo) {
+                showAlert("Seleziona o genera prima una ricetta per aprirne i dettagli Info.", "info");
+                return;
+            }
 
-            const infoPanel = document.getElementById("recipe-info-panel");
-            infoPanel.classList.remove("hidden");
-            document.getElementById("recipe-result-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            const currentVisibleSection = ["view-dashboard", "view-step-1", "view-step-2", "view-step-3", "view-step-4"].find(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains("hidden");
+            });
+            appState.previousViewBeforeInfo = currentVisibleSection || "view-dashboard";
+
+            const dayLabel = appState.activeProposalContext?.dateKey
+                ? `${formatDateReadableItalian(appState.activeProposalContext.dateKey)} • `
+                : "";
+            document.getElementById("info-page-meal-tag").textContent = `${dayLabel}${recipe.pastoLabel}`;
+            document.getElementById("info-page-title").textContent = recipe.titolo;
+            document.getElementById("info-page-meta").textContent = `Orario: ${recipe.orarioConsigliato || "—"} • ${recipe.calorie} kcal • Stima: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
+
+            const imgEl = document.getElementById("info-page-image");
+            if (recipe.immagine && /^https?:\/\//i.test(recipe.immagine)) {
+                imgEl.src = recipe.immagine;
+                imgEl.classList.remove("hidden");
+            } else {
+                imgEl.classList.add("hidden");
+            }
+
+            const ingredientsArr = Array.isArray(recipe.ingredientiList) && recipe.ingredientiList.length > 0
+                ? recipe.ingredientiList
+                : String(recipe.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
+
+            document.getElementById("info-page-ingredients").innerHTML = ingredientsArr.length > 0
+                ? ingredientsArr.map(i => `<li>${escapeHtml(i)}</li>`).join("")
+                : `<li>${escapeHtml(recipe.ingredienti || "Ingredienti non specificati")}</li>`;
+
+            const stepsArr = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
+                ? recipe.preparazionePassi
+                : [
+                    "Prepara tutti gli ingredienti indicati.",
+                    "Procedi con la cottura seguendo i passaggi standard.",
+                    "Servi la porzione pronta."
+                ];
+
+            document.getElementById("info-page-steps").innerHTML = stepsArr
+                .map(st => `<li>${escapeHtml(st)}</li>`)
+                .join("");
+
+            const initialChefMsg = `Assistente AI pronto per "${recipe.titolo}". Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
+            appState.lastChefReply = initialChefMsg;
+            document.getElementById("chef-ai-response-box").textContent = initialChefMsg;
+
+            hideAlert();
+            showSection("view-recipe-info");
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        // =====================================================================
-        // 9. PANNELLO INFO, SINTESI VOCALE ITALIANA E ASSISTENTE AI CUCINA
-        // =====================================================================
-        function toggleRecipeInfoPanel() {
-            const panel = document.getElementById("recipe-info-panel");
-            const isOpening = panel.classList.contains("hidden");
-            panel.classList.toggle("hidden");
-
-            if (isOpening) {
-                panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            } else {
-                stopSpeechAloud();
+        function closeDedicatedRecipeInfoPage() {
+            stopSpeechAloud();
+            const targetView = appState.previousViewBeforeInfo || "view-dashboard";
+            showSection(targetView);
+            if (targetView === "view-dashboard") {
+                renderDashboard();
+                const ratingBox = document.getElementById("recipe-rating-box");
+                if (ratingBox) {
+                    ratingBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
             }
         }
 
@@ -3278,7 +3343,7 @@
                     }
                     window.speechSynthesis.speak(utterance);
                 } catch (_e) {
-                    // Fallback silenzioso se la sintesi vocale non è supportata dal dispositivo
+                    // Fallback silenzioso se la sintesi vocale non è disponibile
                 }
             }
         }
@@ -3309,19 +3374,19 @@
             const qLower = String(question || "").toLowerCase();
 
             if (/tempo|quanto ci vuole|minuti|durata|cottura/i.test(qLower)) {
-                return `Per preparare ${dishName} servono circa ${prepMins} minuti. Ti consiglio di lavare e preparare ${ingredientsText} prima di accendere i fornelli o il forno.`;
+                return `Per preparare "${dishName}" servono circa ${prepMins} minuti. Ti conviene lavare e preparare ${ingredientsText} prima di iniziare la cottura.`;
             }
             if (/sostitu|variante|senza|non ho|manca|rimpiazz|allerg/i.test(qLower)) {
-                return `Se ti manca un ingrediente di ${dishName}, puoi sostituirlo con un alimento simile della stessa categoria mantenendo la porzione intorno a ${kcalText} kcal e rispettando le tue esclusioni.`;
+                return `Se ti manca un ingrediente di "${dishName}", sostituiscilo con un alimento simile della stessa categoria mantenendo la porzione intorno a ${kcalText} kcal e rispettando le tue esclusioni.`;
             }
             if (/ingredient|cosa serve|lista|spesa/i.test(qLower)) {
-                return `Per ${dishName} ti servono: ${ingredientsText}. Controlla di averli pronti prima di iniziare.`;
+                return `Ingredienti previsti per "${dishName}": ${ingredientsText}.`;
             }
             if (/come|passagg|proced|consigl|segreto|fiamma|forno|padella/i.test(qLower)) {
-                return `Per cucinare ${dishName} in ${prepMins} minuti: 1) ${stepsArr[0]} 2) ${stepsArr[stepsArr.length - 1]}. Mantieni una cottura controllata e assaggia prima di servire.`;
+                return `Come preparare "${dishName}" in ${prepMins} minuti: primo passo, ${stepsArr[0]}; ultimo passo, ${stepsArr[stepsArr.length - 1]}. Controlla la cottura e assaggia prima di servire.`;
             }
 
-            return `Per ${dishName} (${ingredientsText}): segui i passaggi indicati in circa ${prepMins} minuti e rispetta la porzione da ${kcalText} kcal. Se hai dubbi su cottura, tempi o sostituzioni, chiedimi pure!`;
+            return `Per "${dishName}" (${ingredientsText}): segui i passaggi indicati in circa ${prepMins} minuti e rispetta la porzione da ${kcalText} kcal.`;
         }
 
         function askChefAssistant() {
