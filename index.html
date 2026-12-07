@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPlan - Configurazione Profilo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Animazioni fluide per il cambio step */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Nasconde le frecce standard degli input numerici per un look più pulito */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Navbar superiore minimale -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/20">
+                    <i data-lucide="leaf" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">NutriPlan</span>
+            </div>
+            
+            <!-- Badge Utente Loggato (visibile solo dopo il login) -->
+            <div id="user-badge" class="hidden items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full text-sm font-medium text-slate-700">
+                    <i data-lucide="user" class="w-4 h-4 text-emerald-600"></i>
+                    <span id="nav-nickname">Utente</span>
+                </div>
+                <button onclick="logout()" title="Esci o cambia utente" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenitore Principale -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-xl">
+            
+            <!-- Banner Notifiche / Toast -->
+            <div id="notification-banner" class="hidden mb-5 p-4 rounded-2xl border flex items-start gap-3 shadow-sm transition-all duration-300">
+                <i id="notification-icon" data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                <div class="text-sm font-medium" id="notification-text">Messaggio di sistema</div>
+            </div>
+
+            <!-- Card Principale -->
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
+                
+                <!-- Barra di Progresso Wizard (nascosta nella schermata di login) -->
+                <div id="wizard-header" class="hidden bg-slate-50/80 border-b border-slate-100 px-6 sm:px-8 pt-6 pb-5">
+                    <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                        <span id="step-label">Step 1 di 3</span>
+                        <span id="step-title-indicator" class="text-emerald-600">Obiettivo Peso</span>
+                    </div>
+                    <div class="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style="width: 33.33%"></div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- STEP 3: BUDGET SETTIMANALE                 -->
+                <!-- ========================================== -->
+                <section id="view-step-3" class="hidden p-6 sm:p-10 fade-in">
+                    <div class="mb-7">
+                        <h2 class="text-2xl font-bold text-slate-900">Qual è il tuo budget settimanale?</h2>
+                        <p class="text-slate-500 text-sm mt-1">Imposta il tetto massimo di spesa che vuoi dedicare agli acquisti alimentari ogni settimana.</p>
+                    </div>
+
+                    <form id="step3-form" onsubmit="handleStep3(event)" class="space-y-6">
+                        <div class="bg-slate-50/80 p-6 rounded-2xl border border-slate-200 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10 transition-all">
+                            <label for="input-budget" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+                                Budget massimo spesa settimanale
+                            </label>
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold shrink-0">
+                                    €
+                                </div>
+                                <input type="number" id="input-budget" inputmode="decimal" pattern="[0-9]*" step="0.01" min="1" max="5000" required placeholder="80"
+                                    class="w-full text-4xl font-bold text-slate-900 bg-transparent focus:outline-none placeholder-slate-300">
+                                <span class="text-sm font-medium text-slate-400 shrink-0">/ settimana</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-between gap-4">
+                            <button type="button" onclick="goToStep(2)"
+                                class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl flex items-center gap-2 transition-colors">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                <span>Indietro</span>
+                            </button>
+
+                            <button type="submit" id="btn-step3-submit"
+                                class="py-3.5 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all disabled:opacity-60">
+                                <i data-lucide="check" class="w-5 h-5"></i>
+                                <span>Salva e Completa</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- SCHERMATA FINALE: RIEPILOGO SALVATO        -->
+                <!-- ========================================== -->
+                <section id="view-summary" class="hidden p-6 sm:p-10 fade-in">
+                    <div class="text-center mb-8">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mb-4">
+                            <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-900">Configurazione salvata su Firebase!</h2>
+                        <p class="text-slate-500 text-sm mt-1.5">Tutti i tuoi parametri sono stati memorizzati correttamente. Pronto per i prossimi passi.</p>
+                    </div>
+
+                    <!-- Box Riepilogo Dati -->
+                    <div class="bg-slate-50 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/80 mb-8">
+                        <!-- Utente -->
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center gap-3 text-slate-600">
+                                <i data-lucide="user-check" class="w-5 h-5 text-emerald-600"></i>
+                                <span class="text-sm font-medium">Profilo Utente</span>
+                            </div>
+                            <span id="summary-nickname" class="font-bold text-slate-900">-</span>
+                        </div>
+
+                        <!-- Peso -->
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center gap-3 text-slate-600">
+                                <i data-lucide="scale" class="w-5 h-5 text-emerald-600"></i>
+                                <span class="text-sm font-medium">Obiettivo Peso</span>
+                            </div>
+                            <div class="text-right">
+                                <span id="summary-weights" class="font-bold text-slate-900">-</span>
+                            </div>
+                        </div>
+
+                        <!-- Budget -->
+                        <div class="p-4 flex items-center justify-between">
+                            <div class="flex items-center gap-3 text-slate-600">
+                                <i data-lucide="wallet" class="w-5 h-5 text-emerald-600"></i>
+                                <span class="text-sm font-medium">Budget Settimanale Max</span>
+                            </div>
+                            <span id="summary-budget" class="font-bold text-emerald-600 text-lg">-</span>
+                        </div>
+
+                        <!-- Preferenze Alimentari -->
+                        <div class="p-4">
+                            <div class="flex items-center gap-3 text-slate-600 mb-3">
+                                <i data-lucide="utensils" class="w-5 h-5 text-emerald-600"></i>
+                                <span class="text-sm font-medium">Preferenze Alimentari e Quantità</span>
+                            </div>
+                            <div id="summary-foods" class="flex flex-wrap gap-2">
+                                <!-- Pillole cibi -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 justify-between">
+                        <button type="button" onclick="goToStep(1)"
+                            class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span>Modifica Dati</span>
+                        </button>
+
+                        <button type="button" onclick="logout()"
+                            class="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span>Esci / Cambia Utente</span>
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-5 text-center text-xs text-slate-400">
+        Sincronizzazione in tempo reale con Firebase Realtime Database
+    </footer>
+
+    <!-- Logica Applicativa & Connessione Firebase Realtime Database -->
+    <script>
+        // ==========================================
+        // 1. CONFIGURAZIONE FIREBASE REALTIME DATABASE
+        // ==========================================
+        const FIREBASE_DB_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
+
+        // Funzioni helper per interagire direttamente con il Realtime Database tramite REST API
+        async function dbGetUser(docId) {
+            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`);
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status} durante la lettura da Firebase.`);
+            }
+            return await response.json(); // Restituisce null se il nodo non esiste
+        }
+
+        async function dbSetUser(docId, data) {
+            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status} durante il salvataggio su Firebase.`);
+            }
+            return await response.json();
+        }
+
+        async function dbUpdateUser(docId, partialData) {
+            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(partialData)
+            });
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status} durante l'aggiornamento su Firebase.`);
+            }
+            return await response.json();
+        }
+
+        // ==========================================
+        // 2. STATO APPLICAZIONE E CONFIGURAZIONE CIBI
+        // ==========================================
+        const FOOD_OPTIONS = [
+            { id: 'carne', label: 'Carne', icon: 'beef' },
+            { id: 'pesce', label: 'Pesce', icon: 'fish' },
+            { id: 'verdura', label: 'Verdura', icon: 'salad' },
+            { id: 'frutta', label: 'Frutta', icon: 'apple' },
+            { id: 'pasta_cereali', label: 'Pasta e Cereali', icon: 'wheat' },
+            { id: 'latticini', label: 'Latticini e Uova', icon: 'egg' },
+            { id: 'legumi', label: 'Legumi', icon: 'bean' },
+            { id: 'dolci_snack', label: 'Dolci e Snack', icon: 'cookie' }
+        ];
+
+        const QUANTITY_LEVELS = [
+            "Poca / Saltuaria",
+            "Media / Regolare",
+            "Abbondante / Quotidiana"
+        ];
+
+        // Stato corrente dell'utente
+        let currentUser = {
+            docId: null,       // Chiave nodo su Realtime DB (es. "MarcoRossi")
+            nickname: "",      // Nickname esatto inserito
+            currentWeight: "",
+            targetWeight: "",
+            preferences: {},   // Mappa { foodId: "Media / Regolare" }
+            budgetSettimanale: ""
+        };
+
+        // ==========================================
+        // 3. FUNZIONI DI UTILITÀ UI
+        // ==========================================
+        function normalizeId(nickname) {
+            // Firebase Realtime Database non ammette i caratteri: . $ # [ ] /
+            // Manteniamo il case esatto del nickname sostituendo solo eventuali caratteri vietati da RTDB
+            return nickname.trim().replace(/[.$#\[\]\/]/g, '_');
+        }
+
+        function showNotification(message, type = 'info') {
+            const banner = document.getElementById('notification-banner');
+            const textEl = document.getElementById('notification-text');
+            const iconEl = document.getElementById('notification-icon');
+
+            banner.className = 'mb-5 p-4 rounded-2xl border flex items-start gap-3 shadow-sm transition-all duration-300 fade-in';
+            
+            if (type === 'success') {
+                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                iconEl.setAttribute('data-lucide', 'check-circle');
+            } else if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+            } else {
+                banner.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800');
+                iconEl.setAttribute('data-lucide', 'info');
+            }
+
+            textEl.textContent = message;
+            banner.classList.remove('hidden');
+            lucide.createIcons();
+
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 5000);
+        }
+
+        function setButtonLoading(btnId, isLoading, defaultHtml) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            btn.disabled = isLoading;
+            if (isLoading) {
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Connessione a Firebase...</span>`;
+                lucide.createIcons();
+            } else {
+                btn.innerHTML = defaultHtml;
+                lucide.createIcons();
+            }
+        }
+
+        window.togglePasswordVisibility = function() {
+            const pwdInput = document.getElementById('input-password');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                pwdInput.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        };
+
+        // ==========================================
+        // 4. NAVIGAZIONE TRA LE SCHERMATE (WIZARD)
+        // ==========================================
+        window.goToStep = function(step) {
+            ['view-auth', 'view-step-1', 'view-step-2', 'view-step-3', 'view-summary'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            const wizardHeader = document.getElementById('wizard-header');
+            const progressBar = document.getElementById('progress-bar');
+            const stepLabel = document.getElementById('step-label');
+            const stepTitle = document.getElementById('step-title-indicator');
+
+            if (step === 0) {
+                wizardHeader.classList.add('hidden');
+                document.getElementById('view-auth').classList.remove('hidden');
+            } else if (step === 1) {
+                wizardHeader.classList.remove('hidden');
+                stepLabel.textContent = "Step 1 di 3";
+                stepTitle.textContent = "Obiettivo Peso";
+                progressBar.style.width = "33.33%";
+                document.getElementById('view-step-1').classList.remove('hidden');
+                updateWeightDiff();
+            } else if (step === 2) {
+                wizardHeader.classList.remove('hidden');
+                stepLabel.textContent = "Step 2 di 3";
+                stepTitle.textContent = "Preferenze Alimentari";
+                progressBar.style.width = "66.66%";
+                renderFoodGrid();
+                document.getElementById('view-step-2').classList.remove('hidden');
+            } else if (step === 3) {
+                wizardHeader.classList.remove('hidden');
+                stepLabel.textContent = "Step 3 di 3";
+                stepTitle.textContent = "Budget Settimanale";
+                progressBar.style.width = "100%";
+                document.getElementById('view-step-3').classList.remove('hidden');
+            } else if (step === 4) {
+                wizardHeader.classList.add('hidden');
+                renderSummary();
+                document.getElementById('view-summary').classList.remove('hidden');
+            }
+
+            lucide.createIcons();
+        };
+
+        // ==========================================
+        // 5. GESTIONE LOGIN / REGISTRAZIONE SU RTDB
+        // ==========================================
+        window.handleAuth = async function(e) {
+            e.preventDefault();
+
+            const rawNickname = document.getElementById('input-nickname').value.trim();
+            const password = document.getElementById('input-password').value;
+            const errorBox = document.getElementById('auth-error-box');
+            const errorMsg = document.getElementById('auth-error-msg');
+
+            errorBox.classList.add('hidden');
+
+            if (!rawNickname || !password) return;
+
+            const docId = normalizeId(rawNickname);
+            const btnDefaultHtml = `<span>Continua</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+            setButtonLoading('btn-auth-submit', true, btnDefaultHtml);
+
+            try {
+                // Interroga il nodo /utenti/<docId>.json sul tuo Realtime Database
+                const userData = await dbGetUser(docId);
+
+                if (userData !== null) {
+                    // Il nickname esiste già sul database: verifichiamo che QUESTO specifico nickname abbia QUESTA password
+                    if (userData.nickname === rawNickname && userData.password === password) {
+                        currentUser = {
+                            docId: docId,
+                            nickname: userData.nickname,
+                            currentWeight: userData.currentWeight || "",
+                            targetWeight: userData.targetWeight || "",
+                            preferences: userData.preferences || {},
+                            budgetSettimanale: userData.budgetSettimanale || ""
+                        };
+
+                        prefillUserInputs();
+                        updateNavUserBadge();
+
+                        showNotification(`Bentornato, ${currentUser.nickname}!`, "success");
+                        goToStep(1);
+                    } else {
+                        // Nickname esistente ma password non corrispondente
+                        errorMsg.textContent = "Password errata";
+                        errorBox.classList.remove('hidden');
+                    }
+                } else {
+                    // Nickname non trovato: creiamo il nuovo record su Firebase
+                    const newUserRecord = {
+                        nickname: rawNickname,
+                        password: password,
+                        createdAt: new Date().toISOString()
+                    };
+
+                    await dbSetUser(docId, newUserRecord);
+
+                    currentUser = {
+                        docId: docId,
+                        nickname: rawNickname,
+                        currentWeight: "",
+                        targetWeight: "",
+                        preferences: {},
+                        budgetSettimanale: ""
+                    };
+
+                    prefillUserInputs();
+                    updateNavUserBadge();
+
+                    showNotification(`Benvenuto, ${currentUser.nickname}! Profilo memorizzato su Firebase.`, "success");
+                    goToStep(1);
+                }
+            } catch (err) {
+                console.error("Errore Firebase RTDB:", err);
+                showNotification("Errore di connessione a Firebase Realtime Database. Verifica le regole o la rete.", "error");
+            } finally {
+                setButtonLoading('btn-auth-submit', false, btnDefaultHtml);
+            }
+        };
+
+        function updateNavUserBadge() {
+            const badge = document.getElementById('user-badge');
+            const navNick = document.getElementById('nav-nickname');
+            if (currentUser.nickname) {
+                navNick.textContent = currentUser.nickname;
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+        }
+
+        function prefillUserInputs() {
+            document.getElementById('input-current-weight').value = currentUser.currentWeight || "";
+            document.getElementById('input-target-weight').value = currentUser.targetWeight || "";
+            document.getElementById('input-budget').value = currentUser.budgetSettimanale || "";
+        }
+
+        window.logout = function() {
+            currentUser = {
+                docId: null,
+                nickname: "",
+                currentWeight: "",
+                targetWeight: "",
+                preferences: {},
+                budgetSettimanale: ""
+            };
+            document.getElementById('auth-form').reset();
+            document.getElementById('auth-error-box').classList.add('hidden');
+            updateNavUserBadge();
+            goToStep(0);
+            showNotification("Disconnessione effettuata.", "info");
+        };
+
+        // ==========================================
+        // 8. STEP 3: BUDGET SETTIMANALE
+        // ==========================================
+        window.handleStep3 = async function(e) {
+            e.preventDefault();
+            if (!currentUser.docId) return;
+
+            const budget = parseFloat(document.getElementById('input-budget').value);
+            if (isNaN(budget) || budget <= 0) return;
+
+            const btnDefaultHtml = `<i data-lucide="check" class="w-5 h-5"></i><span>Salva e Completa</span>`;
+            setButtonLoading('btn-step3-submit', true, btnDefaultHtml);
+
+            try {
+                await dbUpdateUser(currentUser.docId, {
+                    budgetSettimanale: budget,
+                    setupCompleted: true,
+                    updatedAt: new Date().toISOString()
+                });
+
+                currentUser.budgetSettimanale = budget;
+                goToStep(4);
+            } catch (err) {
+                console.error("Errore salvataggio Step 3:", err);
+                showNotification("Impossibile salvare il budget su Firebase. Riprova.", "error");
+            } finally {
+                setButtonLoading('btn-step3-submit', false, btnDefaultHtml);
+            }
+        };
+
+        // ==========================================
+        // 9. SCHERMATA RIEPILOGO FINALE
+        // ==========================================
+        function renderSummary() {
+            document.getElementById('summary-nickname').textContent = currentUser.nickname;
+            document.getElementById('summary-weights').textContent = `${currentUser.currentWeight} kg → ${currentUser.targetWeight} kg`;
+            document.getElementById('summary-budget').textContent = `€ ${currentUser.budgetSettimanale} / settimana`;
+
+            const foodsContainer = document.getElementById('summary-foods');
+            foodsContainer.innerHTML = '';
+
+            const keys = Object.keys(currentUser.preferences || {});
+            if (keys.length === 0) {
+                foodsContainer.innerHTML = `<span class="text-xs text-slate-400">Nessun alimento selezionato</span>`;
+                return;
+            }
+
+            keys.forEach(key => {
+                const meta = FOOD_OPTIONS.find(f => f.id === key);
+                const label = meta ? meta.label : key;
+                const qty = currentUser.preferences[key];
+
+                const pill = document.createElement('div');
+                pill.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 shadow-sm";
+                pill.innerHTML = `
+                    <span class="font-bold text-emerald-700">${label}:</span>
+                    <span>${qty}</span>
+                `;
+                foodsContainer.appendChild(pill);
+            });
+        }
+
+        // Inizializzazione icone al caricamento
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
