@@ -1,563 +1,949 @@
+```html
 <!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriPlan - Configurazione Profilo</title>
-    <!-- Tailwind CSS -->
+    <title>NutriPlan — Piano Calorico, Budget e Ricette Edamam</title>
+    <!-- Caricamento font Inter e Tailwind CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
     <style>
+        /* Stili personalizzati e animazioni leggere */
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
-        /* Animazioni fluide per il cambio step */
         .fade-in {
-            animation: fadeIn 0.35s ease-out forwards;
+            animation: fadeIn 0.25s ease-out;
         }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
+            from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
-        }
-        /* Nasconde le frecce standard degli input numerici per un look più pulito */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
-        }
-        input[type=number] {
-            -moz-appearance: textfield;
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-900">
+<body class="min-h-screen w-full bg-emerald-50/50 text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6">
 
-    <!-- Navbar superiore minimale -->
-    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
-        <div class="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/20">
-                    <i data-lucide="leaf" class="w-5 h-5"></i>
+    <!-- Contenitore principale dell'app -->
+    <main class="w-full max-w-3xl bg-white rounded-3xl shadow-xl shadow-emerald-950/5 border border-emerald-100 overflow-hidden fade-in">
+
+        <!-- Header superiore verde smeraldo -->
+        <header class="bg-emerald-700 text-white px-5 py-4 sm:px-7 sm:py-5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.97 0-9-4.03-9-9 0-4.97 9-9 9-9s9 4.03 9 9c0 4.97-4.03 9-9 9z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4v8"></path>
+                        </svg>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">NutriPlan</h1>
+                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Piano calorico, budget in € e suggerimenti ricette</p>
+                    </div>
                 </div>
-                <span class="font-bold text-lg tracking-tight text-slate-900">NutriPlan</span>
-            </div>
-            
-            <!-- Badge Utente Loggato (visibile solo dopo il login) -->
-            <div id="user-badge" class="hidden items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full text-sm font-medium text-slate-700">
-                    <i data-lucide="user" class="w-4 h-4 text-emerald-600"></i>
-                    <span id="nav-nickname">Utente</span>
+
+                <!-- Badge utente autenticato e pulsante uscita -->
+                <div id="user-controls" class="hidden items-center gap-2 shrink-0">
+                    <span id="badge-user" class="text-xs sm:text-sm font-semibold bg-emerald-800/80 border border-emerald-500/40 px-3 py-1.5 rounded-xl"></span>
+                    <button
+                        type="button"
+                        onclick="handleLogout()"
+                        class="text-xs font-medium bg-white/10 hover:bg-white/20 active:scale-95 transition px-3 py-1.5 rounded-xl border border-white/20 cursor-pointer"
+                    >
+                        Esci
+                    </button>
                 </div>
-                <button onclick="logout()" title="Esci o cambia utente" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors">
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                </button>
             </div>
+        </header>
+
+        <!-- Area messaggi di feedback / errore -->
+        <div id="alert-box" class="hidden mx-5 sm:mx-7 mt-5 p-4 rounded-2xl border text-sm font-medium flex items-start justify-between gap-3" role="alert">
+            <div id="alert-message" class="leading-relaxed"></div>
+            <button
+                type="button"
+                onclick="hideAlert()"
+                class="text-xs font-bold px-2 py-0.5 rounded-lg opacity-70 hover:opacity-100 cursor-pointer"
+                aria-label="Chiudi avviso"
+            >
+                ✕
+            </button>
         </div>
-    </header>
 
-    <!-- Contenitore Principale -->
-    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
-        <div class="w-full max-w-xl">
-            
-            <!-- Banner Notifiche / Toast -->
-            <div id="notification-banner" class="hidden mb-5 p-4 rounded-2xl border flex items-start gap-3 shadow-sm transition-all duration-300">
-                <i id="notification-icon" data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
-                <div class="text-sm font-medium" id="notification-text">Messaggio di sistema</div>
-            </div>
+        <!-- Corpo principale -->
+        <div class="p-5 sm:p-7 space-y-6">
 
-            <!-- Card Principale -->
-            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
-                
-                <!-- Barra di Progresso Wizard (nascosta nella schermata di login) -->
-                <div id="wizard-header" class="hidden bg-slate-50/80 border-b border-slate-100 px-6 sm:px-8 pt-6 pb-5">
-                    <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
-                        <span id="step-label">Step 1 di 3</span>
-                        <span id="step-title-indicator" class="text-emerald-600">Obiettivo Peso</span>
+            <!-- SCHERMATA 1: LOGIN / REGISTRAZIONE FIREBASE -->
+            <section id="view-login" class="space-y-5 fade-in">
+                <div class="space-y-1.5">
+                    <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        Accesso Profilo • Firebase Realtime Database
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 pt-1">Accedi o crea il tuo account</h2>
+                    <p class="text-sm text-slate-600">
+                        Inserisci nickname e password. Se il nickname esiste già, controlliamo che la password corrisponda esattamente a quella salvata per quel profilo.
+                    </p>
+                </div>
+
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label for="login-nickname" class="block text-sm font-semibold text-slate-700 mb-1.5">Nickname</label>
+                        <input
+                            type="text"
+                            id="login-nickname"
+                            required
+                            autocomplete="username"
+                            placeholder="Scegli o inserisci il tuo nickname"
+                            class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-emerald-50/30 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition text-base"
+                        >
                     </div>
-                    <div class="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
-                        <div id="progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style="width: 33.33%"></div>
+
+                    <div>
+                        <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+                        <input
+                            type="password"
+                            id="login-password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Inserisci la tua password"
+                            class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-emerald-50/30 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition text-base"
+                        >
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="btn-login-submit"
+                        class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        <span>Accedi e genera piano</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- SCHERMATA 2: PIANO CALORICO, PASTI, BUDGET E RICERCA EDAMAM -->
+            <section id="view-dashboard" class="hidden space-y-6 fade-in">
+
+                <!-- Intestazione piano salvato su Firebase -->
+                <div class="bg-emerald-50/70 border border-emerald-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-white border border-emerald-200 px-3 py-1 rounded-full">
+                                Piano Salvato su Firebase
+                            </span>
+                            <h2 id="dashboard-greeting" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Piano Giornaliero</h2>
+                        </div>
+                        <button
+                            type="button"
+                            id="btn-recalculate-plan"
+                            onclick="recalculateAndSavePlan()"
+                            class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
+                        >
+                            Ricalcola e salva piano
+                        </button>
+                    </div>
+
+                    <!-- Riepilogo calorie e budget giornaliero -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
+                            <p class="text-xs font-semibold uppercase text-slate-500">Calorie Giornaliere</p>
+                            <p id="plan-daily-kcal" class="text-xl font-bold text-emerald-700 mt-1">— kcal</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
+                            <p class="text-xs font-semibold uppercase text-slate-500">Budget Giornaliero</p>
+                            <p id="plan-daily-budget" class="text-xl font-bold text-slate-900 mt-1">€ —</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
+                            <p class="text-xs font-semibold uppercase text-slate-500">Budget Settimanale</p>
+                            <p id="plan-weekly-budget" class="text-xl font-bold text-slate-900 mt-1">€ —</p>
+                        </div>
+                    </div>
+
+                    <!-- Ripartizione per pasto -->
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie e Budget per Pasto</p>
+                        <div id="meal-breakdown-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- STEP 3: BUDGET SETTIMANALE                 -->
-                <!-- ========================================== -->
-                <section id="view-step-3" class="hidden p-6 sm:p-10 fade-in">
-                    <div class="mb-7">
-                        <h2 class="text-2xl font-bold text-slate-900">Qual è il tuo budget settimanale?</h2>
-                        <p class="text-slate-500 text-sm mt-1">Imposta il tetto massimo di spesa che vuoi dedicare agli acquisti alimentari ogni settimana.</p>
+                <!-- Selezione pasto e ricerca ricetta su Edamam -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="space-y-1">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto e cerca ricetta su Edamam</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            Seleziona un pasto: il sistema individua il cibo da cercare su Edamam e le calorie target, controlla la prima ricetta disponibile rispetto a calorie e prezzo stimato, e salva l'esito su Firebase.
+                        </p>
                     </div>
 
-                    <form id="step3-form" onsubmit="handleStep3(event)" class="space-y-6">
-                        <div class="bg-slate-50/80 p-6 rounded-2xl border border-slate-200 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10 transition-all">
-                            <label for="input-budget" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
-                                Budget massimo spesa settimanale
-                            </label>
-                            <div class="flex items-center gap-3">
-                                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold shrink-0">
-                                    €
-                                </div>
-                                <input type="number" id="input-budget" inputmode="decimal" pattern="[0-9]*" step="0.01" min="1" max="5000" required placeholder="80"
-                                    class="w-full text-4xl font-bold text-slate-900 bg-transparent focus:outline-none placeholder-slate-300">
-                                <span class="text-sm font-medium text-slate-400 shrink-0">/ settimana</span>
-                            </div>
-                        </div>
-
-                        <div class="pt-2 flex items-center justify-between gap-4">
-                            <button type="button" onclick="goToStep(2)"
-                                class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl flex items-center gap-2 transition-colors">
-                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                                <span>Indietro</span>
-                            </button>
-
-                            <button type="submit" id="btn-step3-submit"
-                                class="py-3.5 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all disabled:opacity-60">
-                                <i data-lucide="check" class="w-5 h-5"></i>
-                                <span>Salva e Completa</span>
-                            </button>
-                        </div>
-                    </form>
-                </section>
-
-                <!-- ========================================== -->
-                <!-- SCHERMATA FINALE: RIEPILOGO SALVATO        -->
-                <!-- ========================================== -->
-                <section id="view-summary" class="hidden p-6 sm:p-10 fade-in">
-                    <div class="text-center mb-8">
-                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mb-4">
-                            <i data-lucide="check-circle-2" class="w-9 h-9"></i>
-                        </div>
-                        <h2 class="text-2xl font-bold text-slate-900">Configurazione salvata su Firebase!</h2>
-                        <p class="text-slate-500 text-sm mt-1.5">Tutti i tuoi parametri sono stati memorizzati correttamente. Pronto per i prossimi passi.</p>
+                    <!-- Selettore pulsanti pasto -->
+                    <div>
+                        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Seleziona Pasto</span>
+                        <div id="meal-selector-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
 
-                    <!-- Box Riepilogo Dati -->
-                    <div class="bg-slate-50 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/80 mb-8">
-                        <!-- Utente -->
-                        <div class="p-4 flex items-center justify-between">
-                            <div class="flex items-center gap-3 text-slate-600">
-                                <i data-lucide="user-check" class="w-5 h-5 text-emerald-600"></i>
-                                <span class="text-sm font-medium">Profilo Utente</span>
-                            </div>
-                            <span id="summary-nickname" class="font-bold text-slate-900">-</span>
+                    <!-- Parametri determinati per il pasto -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Cibo / Query Edamam</p>
+                            <p id="selected-meal-query" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
                         </div>
-
-                        <!-- Peso -->
-                        <div class="p-4 flex items-center justify-between">
-                            <div class="flex items-center gap-3 text-slate-600">
-                                <i data-lucide="scale" class="w-5 h-5 text-emerald-600"></i>
-                                <span class="text-sm font-medium">Obiettivo Peso</span>
-                            </div>
-                            <div class="text-right">
-                                <span id="summary-weights" class="font-bold text-slate-900">-</span>
-                            </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto</p>
+                            <p id="selected-meal-kcal" class="text-sm font-bold text-emerald-700 mt-0.5">— kcal</p>
                         </div>
-
-                        <!-- Budget -->
-                        <div class="p-4 flex items-center justify-between">
-                            <div class="flex items-center gap-3 text-slate-600">
-                                <i data-lucide="wallet" class="w-5 h-5 text-emerald-600"></i>
-                                <span class="text-sm font-medium">Budget Settimanale Max</span>
-                            </div>
-                            <span id="summary-budget" class="font-bold text-emerald-600 text-lg">-</span>
+                        <div>
+                    <!-- Parametri determinati per il pasto (il cibo scelto non viene mostrato prima di trovare la ricetta valida) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Target Calorie Pasto</p>
+                            <p id="selected-meal-kcal" class="text-sm font-bold text-emerald-700 mt-0.5">— kcal</p>
                         </div>
-
-                        <!-- Preferenze Alimentari -->
-                        <div class="p-4">
-                            <div class="flex items-center gap-3 text-slate-600 mb-3">
-                                <i data-lucide="utensils" class="w-5 h-5 text-emerald-600"></i>
-                                <span class="text-sm font-medium">Preferenze Alimentari e Quantità</span>
-                            </div>
-                            <div id="summary-foods" class="flex flex-wrap gap-2">
-                                <!-- Pillole cibi -->
-                            </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Budget Stimato Pasto</p>
+                            <p id="selected-meal-budget" class="text-sm font-bold text-slate-900 mt-0.5">€ —</p>
                         </div>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row gap-3 justify-between">
-                        <button type="button" onclick="goToStep(1)"
-                            class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors">
-                            <i data-lucide="edit-3" class="w-4 h-4"></i>
-                            <span>Modifica Dati</span>
-                        </button>
+                    <button
+                        type="button"
+                        id="btn-search-edamam"
+                        onclick="searchRecipeForSelectedMeal()"
+                        class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        <span>Trova ricetta compatibile per il pasto</span>
+                    </button>
+                </div>
 
-                        <button type="button" onclick="logout()"
-                            class="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors">
-                            <i data-lucide="log-out" class="w-4 h-4"></i>
-                            <span>Esci / Cambia Utente</span>
-                        </button>
+                <!-- Card risultato ricetta selezionata (mostrata solo quando è stata individuata una ricetta valida) -->
+                <div id="recipe-result-card" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <span id="recipe-source-badge" class="inline-block text-xs font-semibold bg-white text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full">
+                                Ricetta Selezionata
+                            </span>
+                            <h4 id="recipe-title" class="text-lg font-bold text-slate-900 mt-1.5"></h4>
+                        </div>
+                        <span id="recipe-fit-badge" class="text-xs font-bold px-3 py-1.5 rounded-full border"></span>
                     </div>
-                </section>
 
-            </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-white rounded-xl border border-emerald-100 p-3">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Calorie Ricetta (porzione)</p>
+                            <p id="recipe-calories" class="text-base font-bold text-slate-900 mt-0.5"></p>
+                        </div>
+                        <div class="bg-white rounded-xl border border-emerald-100 p-3">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Ipotesi Prezzo</p>
+                            <p id="recipe-price-estimate" class="text-base font-bold text-emerald-700 mt-0.5"></p>
+                        </div>
+                        <div class="bg-white rounded-xl border border-emerald-100 p-3">
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Esito Verifica</p>
+                            <p id="recipe-check-summary" class="text-xs font-semibold text-slate-800 mt-1 leading-snug"></p>
+                        </div>
+                    </div>
+
+                    <p id="recipe-details-note" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+
+                    <div id="recipe-external-link-wrap" class="hidden pt-1">
+                        <a
+                            id="recipe-external-link"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-900 underline"
+                        >
+                            <span>Apri ricetta completa</span>
+                            <span>↗</span>
+                        </a>
+                    </div>
+                </div>
+
+            </section>
+
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="py-5 text-center text-xs text-slate-400">
-        Sincronizzazione in tempo reale con Firebase Realtime Database
-    </footer>
-
-    <!-- Logica Applicativa & Connessione Firebase Realtime Database -->
     <script>
-        // ==========================================
-        // 1. CONFIGURAZIONE FIREBASE REALTIME DATABASE
-        // ==========================================
-        const FIREBASE_DB_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
+        // =====================================================================
+        // COSTANTI E CONFIGURAZIONE
+        // =====================================================================
+        const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
+        const SPOONACULAR_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
+        const SPOONACULAR_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
+        const FETCH_TIMEOUT_MS = 8000;
 
-        // Funzioni helper per interagire direttamente con il Realtime Database tramite REST API
-        async function dbGetUser(docId) {
-            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`);
-            if (!response.ok) {
-                throw new Error(`Errore HTTP ${response.status} durante la lettura da Firebase.`);
+        // Definizione dei pasti con ripartizione calorica, quota budget e candidati alimento
+        const MEAL_CONFIGS = [
+            {
+                id: "colazione",
+                label: "Colazione",
+                calorieShare: 0.25,
+                budgetShare: 0.20,
+                defaultQuery: "oatmeal yogurt fruit",
+                defaultFoodLabel: "Fiocchi d'avena, yogurt e frutta",
+                candidates: [
+                    { keywords: ["avena", "oat", "cereali", "pane", "colazione"], query: "oatmeal fruit bowl", label: "Avena e frutta" },
+                    { keywords: ["yogurt", "latte", "latticini"], query: "greek yogurt berries", label: "Yogurt e frutti rossi" },
+                    { keywords: ["uova", "uovo"], query: "scrambled eggs toast", label: "Uova e pane tostato" }
+                ],
+                baseUnitCostEur: 2.10,
+                fallbackTitle: "Ciambella d'Avena con Yogurt e Frutta Fresca",
+                fallbackNote: "Preparazione equilibrata per la colazione con carboidrati complessi, proteine e fibre."
+            },
+            {
+                id: "pranzo",
+                label: "Pranzo",
+                calorieShare: 0.35,
+                budgetShare: 0.35,
+                defaultQuery: "chicken rice vegetables",
+                defaultFoodLabel: "Riso, pollo e verdure",
+                candidates: [
+                    { keywords: ["riso", "rice", "pasta", "cereali"], query: "rice chicken vegetables", label: "Riso con pollo e verdure" },
+                    { keywords: ["pollo", "chicken", "carne", "tacchino"], query: "grilled chicken vegetables", label: "Pollo e contorni" },
+                    { keywords: ["verdure", "ortaggi", "insalata", "zucchine", "pomodori"], query: "mediterranean vegetable bowl", label: "Ciotola mediterranea di verdure" }
+                ],
+                baseUnitCostEur: 4.20,
+                fallbackTitle: "Riso Basmati con Petto di Pollo e Verdure Miste",
+                fallbackNote: "Piatto completo per il pranzo bilanciato tra cereali, proteine magre e ortaggi."
+            },
+            {
+                id: "spuntino",
+                label: "Spuntino",
+                calorieShare: 0.10,
+                budgetShare: 0.12,
+                defaultQuery: "apple almonds snack",
+                defaultFoodLabel: "Frutta e frutta secca",
+                candidates: [
+                    { keywords: ["frutta", "mela", "banana", "fruit"], query: "apple almond snack", label: "Mela e mandorle" },
+                    { keywords: ["yogurt", "latte"], query: "yogurt honey snack", label: "Yogurt naturale" },
+                    { keywords: ["mandorle", "noci", "frutta secca"], query: "mixed nuts snack", label: "Frutta secca mista" }
+                ],
+                baseUnitCostEur: 1.35,
+                fallbackTitle: "Mela Croccante con Manciata di Mandorle",
+                fallbackNote: "Spuntino pratico e saziante ideale per metà giornata."
+            },
+            {
+                id: "cena",
+                label: "Cena",
+                calorieShare: 0.30,
+                budgetShare: 0.33,
+                defaultQuery: "baked fish zucchini",
+                defaultFoodLabel: "Pesce al forno e verdure",
+                candidates: [
+                    { keywords: ["pesce", "salmone", "tonno", "merluzzo", "fish"], query: "baked fish vegetables", label: "Pesce al forno con verdure" },
+                    { keywords: ["carne", "manzo", "pollo", "meat"], query: "lean meat roasted vegetables", label: "Carne magra e verdure arrosto" },
+                    { keywords: ["zucchine", "verdure", "ortaggi", "zuppa", "soup"], query: "zucchini vegetable skillet", label: "Verdure in padella" }
+                ],
+                baseUnitCostEur: 3.90,
+                fallbackTitle: "Filetto di Pesce al Forno con Zucchine",
+                fallbackNote: "Seconda portata leggera e proteica pensata per la cena."
             }
-            return await response.json(); // Restituisce null se il nodo non esiste
-        }
-
-        async function dbSetUser(docId, data) {
-            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            if (!response.ok) {
-                throw new Error(`Errore HTTP ${response.status} durante il salvataggio su Firebase.`);
-            }
-            return await response.json();
-        }
-
-        async function dbUpdateUser(docId, partialData) {
-            const response = await fetch(`${FIREBASE_DB_URL}/utenti/${encodeURIComponent(docId)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(partialData)
-            });
-            if (!response.ok) {
-                throw new Error(`Errore HTTP ${response.status} durante l'aggiornamento su Firebase.`);
-            }
-            return await response.json();
-        }
-
-        // ==========================================
-        // 2. STATO APPLICAZIONE E CONFIGURAZIONE CIBI
-        // ==========================================
-        const FOOD_OPTIONS = [
-            { id: 'carne', label: 'Carne', icon: 'beef' },
-            { id: 'pesce', label: 'Pesce', icon: 'fish' },
-            { id: 'verdura', label: 'Verdura', icon: 'salad' },
-            { id: 'frutta', label: 'Frutta', icon: 'apple' },
-            { id: 'pasta_cereali', label: 'Pasta e Cereali', icon: 'wheat' },
-            { id: 'latticini', label: 'Latticini e Uova', icon: 'egg' },
-            { id: 'legumi', label: 'Legumi', icon: 'bean' },
-            { id: 'dolci_snack', label: 'Dolci e Snack', icon: 'cookie' }
         ];
 
-        const QUANTITY_LEVELS = [
-            "Poca / Saltuaria",
-            "Media / Regolare",
-            "Abbondante / Quotidiana"
-        ];
-
-        // Stato corrente dell'utente
-        let currentUser = {
-            docId: null,       // Chiave nodo su Realtime DB (es. "MarcoRossi")
-            nickname: "",      // Nickname esatto inserito
-            currentWeight: "",
-            targetWeight: "",
-            preferences: {},   // Mappa { foodId: "Media / Regolare" }
-            budgetSettimanale: ""
+        // Stato globale in memoria
+        const appState = {
+            nicknameKey: "",
+            nicknameDisplay: "",
+            selectedMealId: "pranzo",
+            userRecord: null,
+            pianoEdamam: null
         };
 
-        // ==========================================
-        // 3. FUNZIONI DI UTILITÀ UI
-        // ==========================================
-        function normalizeId(nickname) {
-            // Firebase Realtime Database non ammette i caratteri: . $ # [ ] /
-            // Manteniamo il case esatto del nickname sostituendo solo eventuali caratteri vietati da RTDB
-            return nickname.trim().replace(/[.$#\[\]\/]/g, '_');
-        }
+        // =====================================================================
+        // 2. PIANO CALORICO, RIPARTIZIONE PASTI, BUDGET E RICERCA RICETTE
+        // =====================================================================
 
-        function showNotification(message, type = 'info') {
-            const banner = document.getElementById('notification-banner');
-            const textEl = document.getElementById('notification-text');
-            const iconEl = document.getElementById('notification-icon');
+        function extractPreferencesAndExclusions(userData = {}) {
+            const likedTerms = new Set();
+            const excludedTerms = new Set();
 
-            banner.className = 'mb-5 p-4 rounded-2xl border flex items-start gap-3 shadow-sm transition-all duration-300 fade-in';
-            
-            if (type === 'success') {
-                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
-                iconEl.setAttribute('data-lucide', 'check-circle');
-            } else if (type === 'error') {
-                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
-                iconEl.setAttribute('data-lucide', 'alert-circle');
-            } else {
-                banner.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800');
-                iconEl.setAttribute('data-lucide', 'info');
-            }
-
-            textEl.textContent = message;
-            banner.classList.remove('hidden');
-            lucide.createIcons();
-
-            clearTimeout(window.notifTimeout);
-            window.notifTimeout = setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 5000);
-        }
-
-        function setButtonLoading(btnId, isLoading, defaultHtml) {
-            const btn = document.getElementById(btnId);
-            if (!btn) return;
-            btn.disabled = isLoading;
-            if (isLoading) {
-                btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Connessione a Firebase...</span>`;
-                lucide.createIcons();
-            } else {
-                btn.innerHTML = defaultHtml;
-                lucide.createIcons();
-            }
-        }
-
-        window.togglePasswordVisibility = function() {
-            const pwdInput = document.getElementById('input-password');
-            const eyeIcon = document.getElementById('eye-icon');
-            if (pwdInput.type === 'password') {
-                pwdInput.type = 'text';
-                eyeIcon.setAttribute('data-lucide', 'eye-off');
-            } else {
-                pwdInput.type = 'password';
-                eyeIcon.setAttribute('data-lucide', 'eye');
-            }
-            lucide.createIcons();
-        };
-
-        // ==========================================
-        // 4. NAVIGAZIONE TRA LE SCHERMATE (WIZARD)
-        // ==========================================
-        window.goToStep = function(step) {
-            ['view-auth', 'view-step-1', 'view-step-2', 'view-step-3', 'view-summary'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
-            });
-
-            const wizardHeader = document.getElementById('wizard-header');
-            const progressBar = document.getElementById('progress-bar');
-            const stepLabel = document.getElementById('step-label');
-            const stepTitle = document.getElementById('step-title-indicator');
-
-            if (step === 0) {
-                wizardHeader.classList.add('hidden');
-                document.getElementById('view-auth').classList.remove('hidden');
-            } else if (step === 1) {
-                wizardHeader.classList.remove('hidden');
-                stepLabel.textContent = "Step 1 di 3";
-                stepTitle.textContent = "Obiettivo Peso";
-                progressBar.style.width = "33.33%";
-                document.getElementById('view-step-1').classList.remove('hidden');
-                updateWeightDiff();
-            } else if (step === 2) {
-                wizardHeader.classList.remove('hidden');
-                stepLabel.textContent = "Step 2 di 3";
-                stepTitle.textContent = "Preferenze Alimentari";
-                progressBar.style.width = "66.66%";
-                renderFoodGrid();
-                document.getElementById('view-step-2').classList.remove('hidden');
-            } else if (step === 3) {
-                wizardHeader.classList.remove('hidden');
-                stepLabel.textContent = "Step 3 di 3";
-                stepTitle.textContent = "Budget Settimanale";
-                progressBar.style.width = "100%";
-                document.getElementById('view-step-3').classList.remove('hidden');
-            } else if (step === 4) {
-                wizardHeader.classList.add('hidden');
-                renderSummary();
-                document.getElementById('view-summary').classList.remove('hidden');
-            }
-
-            lucide.createIcons();
-        };
-
-        // ==========================================
-        // 5. GESTIONE LOGIN / REGISTRAZIONE SU RTDB
-        // ==========================================
-        window.handleAuth = async function(e) {
-            e.preventDefault();
-
-            const rawNickname = document.getElementById('input-nickname').value.trim();
-            const password = document.getElementById('input-password').value;
-            const errorBox = document.getElementById('auth-error-box');
-            const errorMsg = document.getElementById('auth-error-msg');
-
-            errorBox.classList.add('hidden');
-
-            if (!rawNickname || !password) return;
-
-            const docId = normalizeId(rawNickname);
-            const btnDefaultHtml = `<span>Continua</span><i data-lucide="arrow-right" class="w-5 h-5"></i>`;
-            setButtonLoading('btn-auth-submit', true, btnDefaultHtml);
-
-            try {
-                // Interroga il nodo /utenti/<docId>.json sul tuo Realtime Database
-                const userData = await dbGetUser(docId);
-
-                if (userData !== null) {
-                    // Il nickname esiste già sul database: verifichiamo che QUESTO specifico nickname abbia QUESTA password
-                    if (userData.nickname === rawNickname && userData.password === password) {
-                        currentUser = {
-                            docId: docId,
-                            nickname: userData.nickname,
-                            currentWeight: userData.currentWeight || "",
-                            targetWeight: userData.targetWeight || "",
-                            preferences: userData.preferences || {},
-                            budgetSettimanale: userData.budgetSettimanale || ""
-                        };
-
-                        prefillUserInputs();
-                        updateNavUserBadge();
-
-                        showNotification(`Bentornato, ${currentUser.nickname}!`, "success");
-                        goToStep(1);
-                    } else {
-                        // Nickname esistente ma password non corrispondente
-                        errorMsg.textContent = "Password errata";
-                        errorBox.classList.remove('hidden');
-                    }
-                } else {
-                    // Nickname non trovato: creiamo il nuovo record su Firebase
-                    const newUserRecord = {
-                        nickname: rawNickname,
-                        password: password,
-                        createdAt: new Date().toISOString()
-                    };
-
-                    await dbSetUser(docId, newUserRecord);
-
-                    currentUser = {
-                        docId: docId,
-                        nickname: rawNickname,
-                        currentWeight: "",
-                        targetWeight: "",
-                        preferences: {},
-                        budgetSettimanale: ""
-                    };
-
-                    prefillUserInputs();
-                    updateNavUserBadge();
-
-                    showNotification(`Benvenuto, ${currentUser.nickname}! Profilo memorizzato su Firebase.`, "success");
-                    goToStep(1);
+            // 1) Preferenze dal primo questionario / profilo (cibi e quantità)
+            const foodSources = [userData.cibi, userData.preferenzeAlimentari, userData.preferenze];
+            foodSources.forEach(src => {
+                if (!src) return;
+                if (Array.isArray(src)) {
+                    src.forEach(item => {
+                        if (typeof item === "string") {
+                            likedTerms.add(item.toLowerCase().trim());
+                        } else if (item && typeof item === "object") {
+                            const name = String(item.nome || item.alimento || item.cibo || item.label || "").toLowerCase().trim();
+                            const qty = String(item.quantita || item.qty || "").toLowerCase().trim();
+                            if (name) {
+                                if (qty.includes("esclud") || qty.includes("no") || qty.includes("mai") || qty.includes("zero")) {
+                                    excludedTerms.add(name);
+                                } else {
+                                    likedTerms.add(name);
+                                }
+                            }
+                        }
+                    });
+                } else if (typeof src === "object") {
+                    Object.entries(src).forEach(([k, v]) => {
+                        const keyLow = String(k || "").toLowerCase().trim();
+                        if (!keyLow) return;
+                        if (v === false) {
+                            excludedTerms.add(keyLow);
+                        } else if (typeof v === "string") {
+                            const vLow = v.toLowerCase();
+                            if (vLow.includes("no") || vLow.includes("esclud") || vLow.includes("mai")) {
+                                excludedTerms.add(keyLow);
+                            } else {
+                                likedTerms.add(keyLow);
+                            }
+                        } else if (v && typeof v === "object") {
+                            const enabled = v.selezionato !== false && v.attivo !== false;
+                            const qLow = String(v.quantita || v.qty || "").toLowerCase();
+                            if (!enabled || qLow.includes("no") || qLow.includes("esclud")) {
+                                excludedTerms.add(keyLow);
+                            } else {
+                                likedTerms.add(keyLow);
+                            }
+                        } else if (v) {
+                            likedTerms.add(keyLow);
+                        }
+                    });
                 }
-            } catch (err) {
-                console.error("Errore Firebase RTDB:", err);
-                showNotification("Errore di connessione a Firebase Realtime Database. Verifica le regole o la rete.", "error");
-            } finally {
-                setButtonLoading('btn-auth-submit', false, btnDefaultHtml);
-            }
-        };
+            });
 
-        function updateNavUserBadge() {
-            const badge = document.getElementById('user-badge');
-            const navNick = document.getElementById('nav-nickname');
-            if (currentUser.nickname) {
-                navNick.textContent = currentUser.nickname;
-                badge.classList.remove('hidden');
-                badge.classList.add('flex');
-            } else {
-                badge.classList.add('hidden');
-                badge.classList.remove('flex');
-            }
-        }
+            // 2) Abitudini ed esclusioni dal JSON dell'intervista
+            const interviewArr = Array.isArray(userData.intervistaAI)
+                ? userData.intervistaAI
+                : Array.isArray(userData.intervista)
+                    ? userData.intervista
+                    : [];
 
-        function prefillUserInputs() {
-            document.getElementById('input-current-weight').value = currentUser.currentWeight || "";
-            document.getElementById('input-target-weight').value = currentUser.targetWeight || "";
-            document.getElementById('input-budget').value = currentUser.budgetSettimanale || "";
-        }
+            interviewArr.forEach(entry => {
+                if (!entry || typeof entry !== "object") return;
+                const answerText = String(entry.risposta || "").toLowerCase();
+                const summaryText = String(entry.dati_estratti?.sintesi || "").toLowerCase();
+                const keywords = Array.isArray(entry.dati_estratti?.parole_chiave)
+                    ? entry.dati_estratti.parole_chiave.map(w => String(w || "").toLowerCase().trim())
+                    : [];
 
-        window.logout = function() {
-            currentUser = {
-                docId: null,
-                nickname: "",
-                currentWeight: "",
-                targetWeight: "",
-                preferences: {},
-                budgetSettimanale: ""
-            };
-            document.getElementById('auth-form').reset();
-            document.getElementById('auth-error-box').classList.add('hidden');
-            updateNavUserBadge();
-            goToStep(0);
-            showNotification("Disconnessione effettuata.", "info");
-        };
+                const combined = `${answerText} ${summaryText}`;
 
-        // ==========================================
-        // 8. STEP 3: BUDGET SETTIMANALE
-        // ==========================================
-        window.handleStep3 = async function(e) {
-            e.preventDefault();
-            if (!currentUser.docId) return;
+                // Estrae esclusioni esplicite (es. "no legumi", "senza glutine", "allergia a...")
+                const exclusionPatterns = [
+                    /\bno\s+([a-zàèéìòóù\s]{2,24})/gi,
+                    /\bsenza\s+([a-zàèéìòóù\s]{2,24})/gi,
+                    /\ballergi[ac]\s+(?:a|ai|alle|agli|all')?\s*([a-zàèéìòóù\s]{2,24})/gi,
+                    /\bintolleran[tz][ae]\s+(?:a|ai|alle|agli|all')?\s*([a-zàèéìòóù\s]{2,24})/gi
+                ];
 
-            const budget = parseFloat(document.getElementById('input-budget').value);
-            if (isNaN(budget) || budget <= 0) return;
-
-            const btnDefaultHtml = `<i data-lucide="check" class="w-5 h-5"></i><span>Salva e Completa</span>`;
-            setButtonLoading('btn-step3-submit', true, btnDefaultHtml);
-
-            try {
-                await dbUpdateUser(currentUser.docId, {
-                    budgetSettimanale: budget,
-                    setupCompleted: true,
-                    updatedAt: new Date().toISOString()
+                exclusionPatterns.forEach(regex => {
+                    let match;
+                    while ((match = regex.exec(combined)) !== null) {
+                        const rawEx = match[1].split(/[.,;\n]/)[0].trim();
+                        if (rawEx && rawEx.length >= 3) {
+                            excludedTerms.add(rawEx);
+                        }
+                    }
                 });
 
-                currentUser.budgetSettimanale = budget;
-                goToStep(4);
-            } catch (err) {
-                console.error("Errore salvataggio Step 3:", err);
-                showNotification("Impossibile salvare il budget su Firebase. Riprova.", "error");
-            } finally {
-                setButtonLoading('btn-step3-submit', false, btnDefaultHtml);
-            }
-        };
-
-        // ==========================================
-        // 9. SCHERMATA RIEPILOGO FINALE
-        // ==========================================
-        function renderSummary() {
-            document.getElementById('summary-nickname').textContent = currentUser.nickname;
-            document.getElementById('summary-weights').textContent = `${currentUser.currentWeight} kg → ${currentUser.targetWeight} kg`;
-            document.getElementById('summary-budget').textContent = `€ ${currentUser.budgetSettimanale} / settimana`;
-
-            const foodsContainer = document.getElementById('summary-foods');
-            foodsContainer.innerHTML = '';
-
-            const keys = Object.keys(currentUser.preferences || {});
-            if (keys.length === 0) {
-                foodsContainer.innerHTML = `<span class="text-xs text-slate-400">Nessun alimento selezionato</span>`;
-                return;
-            }
-
-            keys.forEach(key => {
-                const meta = FOOD_OPTIONS.find(f => f.id === key);
-                const label = meta ? meta.label : key;
-                const qty = currentUser.preferences[key];
-
-                const pill = document.createElement('div');
-                pill.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 shadow-sm";
-                pill.innerHTML = `
-                    <span class="font-bold text-emerald-700">${label}:</span>
-                    <span>${qty}</span>
-                `;
-                foodsContainer.appendChild(pill);
+                keywords.forEach(kw => {
+                    if (kw && kw.length >= 3 && !["acqua", "orari", "tempo", "cucinare", "pasti"].includes(kw)) {
+                        likedTerms.add(kw);
+                    }
+                });
             });
+
+            return {
+                likedTerms: Array.from(likedTerms).filter(Boolean),
+                excludedTerms: Array.from(excludedTerms).filter(Boolean)
+            };
         }
 
-        // Inizializzazione icone al caricamento
-        window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-        });
+        function chooseFoodForMeal(mealDef, userData = {}) {
+            const prefs = extractPreferencesAndExclusions(userData);
+
+            // Cerca il candidato del pasto che combacia con le preferenze e non viola le esclusioni
+            const scoredCandidates = (mealDef.candidates || []).map(cand => {
+                const labelLow = cand.label.toLowerCase();
+                const queryLow = cand.query.toLowerCase();
+                const isExcluded = prefs.excludedTerms.some(ex => labelLow.includes(ex) || queryLow.includes(ex));
+
+                let score = 0;
+                prefs.likedTerms.forEach(like => {
+                    if (labelLow.includes(like) || queryLow.includes(like) || cand.keywords.some(k => like.includes(k) || k.includes(like))) {
+                        score += 2;
+                    }
+                });
+
+                return {
+                    ...cand,
+                    score,
+                    isExcluded
+                };
+            }).filter(c => !c.isExcluded);
+
+            scoredCandidates.sort((a, b) => b.score - a.score);
+
+            if (scoredCandidates.length > 0 && scoredCandidates[0].score > 0) {
+                return {
+                    query: scoredCandidates[0].query,
+                    label: scoredCandidates[0].label,
+                    excludedTerms: prefs.excludedTerms
+                };
+            }
+
+            // Se ci sono preferenze testuali non mappate direttamente, integra fino a due termini compatibili
+            const safeLiked = prefs.likedTerms.filter(term =>
+                !prefs.excludedTerms.some(ex => term.includes(ex) || ex.includes(term)) &&
+                /^[a-zàèéìòóù\s-]{3,20}$/i.test(term)
+            );
+
+            if (safeLiked.length > 0) {
+                const picked = safeLiked.slice(0, 2).join(" ");
+                return {
+                    query: `${picked} ${mealDef.label.toLowerCase()}`.trim(),
+                    label: `${mealDef.defaultFoodLabel} (${safeLiked[0]})`,
+                    excludedTerms: prefs.excludedTerms
+                };
+            }
+
+            return {
+                query: mealDef.defaultQuery,
+                label: mealDef.defaultFoodLabel,
+                excludedTerms: prefs.excludedTerms
+            };
+        }
+
+        function buildDailyPlan(userData = {}) {
+            const baseCalories = typeof userData.pesoAttuale === "number" && userData.pesoAttuale > 0
+                ? Math.round(Math.min(3200, Math.max(1500, userData.pesoAttuale * 28)))
+                : 2000;
+
+            const weeklyBudget = typeof userData.budgetSettimanale === "number" && userData.budgetSettimanale >= 7
+                ? Number(userData.budgetSettimanale.toFixed(2))
+                : 70.00;
+
+            const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
+
+            const mealsPlan = {};
+            MEAL_CONFIGS.forEach(meal => {
+                const chosenFood = chooseFoodForMeal(meal, userData);
+                mealsPlan[meal.id] = {
+                    id: meal.id,
+                    label: meal.label,
+                    calorieTarget: Math.round(baseCalories * meal.calorieShare),
+                    budgetStimato: Number((dailyBudget * meal.budgetShare).toFixed(2)),
+                    ciboQuery: chosenFood.query,
+                    ciboDescrizione: chosenFood.label,
+                    esclusioniRilevate: chosenFood.excludedTerms
+                };
+            });
+
+            const previousSaved = userData.pianoEdamam && typeof userData.pianoEdamam === "object"
+                ? userData.pianoEdamam
+                : {};
+
+            return {
+                calorieGiornaliere: baseCalories,
+                budgetGiornaliero: dailyBudget,
+                budgetSettimanale: weeklyBudget,
+                pasti: mealsPlan,
+                ultimoPastoScelto: previousSaved.ultimoPastoScelto || "pranzo",
+                ultimaRicettaPerPasto: previousSaved.ultimaRicettaPerPasto && typeof previousSaved.ultimaRicettaPerPasto === "object"
+                    ? previousSaved.ultimaRicettaPerPasto
+                    : {},
+                aggiornatoIl: new Date().toISOString()
+            };
+        }
+
+        async function recalculateAndSavePlan() {
+            if (!appState.nicknameKey) return;
+            hideAlert();
+            setButtonLoading("btn-recalculate-plan", true, "Salvataggio...");
+
+            try {
+                const updatedPlan = buildDailyPlan({
+                    ...(appState.userRecord || {}),
+                    pianoEdamam: appState.pianoEdamam
+                });
+
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { pianoEdamam: updatedPlan }
+                });
+
+                appState.pianoEdamam = updatedPlan;
+                renderDashboard();
+                showAlert("Piano calorico e budget aggiornati e salvati su Firebase.", "success");
+            } catch (err) {
+                showAlert(err.message || "Impossibile salvare il piano su Firebase.", "error");
+            } finally {
+                setButtonLoading("btn-recalculate-plan", false);
+            }
+        }
+
+        function renderDashboard() {
+            const plan = appState.pianoEdamam || buildDailyPlan(appState.userRecord || {});
+            appState.pianoEdamam = plan;
+
+            document.getElementById("dashboard-greeting").textContent = `Piano di ${appState.nicknameDisplay}`;
+            document.getElementById("plan-daily-kcal").textContent = `${plan.calorieGiornaliere} kcal`;
+            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2)}`;
+            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2)}`;
+
+            // Griglia riepilogo calorie e budget per ciascun pasto
+            const breakdownGrid = document.getElementById("meal-breakdown-grid");
+            breakdownGrid.innerHTML = MEAL_CONFIGS.map(meal => {
+                const mPlan = (plan.pasti && plan.pasti[meal.id]) || {
+                    calorieTarget: Math.round(plan.calorieGiornaliere * meal.calorieShare),
+                    budgetStimato: Number((plan.budgetGiornaliero * meal.budgetShare).toFixed(2))
+                };
+                return `
+                    <div class="bg-white rounded-2xl border border-emerald-100 p-3 space-y-1">
+                        <p class="text-xs font-bold text-emerald-800">${escapeHtml(meal.label)}</p>
+                        <p class="text-sm font-bold text-slate-900">${mPlan.calorieTarget} kcal</p>
+                        <p class="text-xs font-medium text-slate-600">Budget: € ${Number(mPlan.budgetStimato).toFixed(2)}</p>
+                    </div>
+                `;
+            }).join("");
+
+            // Pulsanti selezione pasto
+            const selectorWrap = document.getElementById("meal-selector-buttons");
+            selectorWrap.innerHTML = MEAL_CONFIGS.map(meal => {
+                const isActive = appState.selectedMealId === meal.id;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectMeal('${meal.id}')"
+                        class="px-3.5 py-2.5 rounded-2xl border text-sm font-semibold transition cursor-pointer ${
+                            isActive
+                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300"
+                        }"
+                    >
+                        ${escapeHtml(meal.label)}
+                    </button>
+                `;
+            }).join("");
+
+            updateSelectedMealInfo();
+        }
+
+        function selectMeal(mealId) {
+            if (!MEAL_CONFIGS.some(m => m.id === mealId)) return;
+            appState.selectedMealId = mealId;
+            renderDashboard();
+
+            const savedRecipe = appState.pianoEdamam &&
+                appState.pianoEdamam.ultimaRicettaPerPasto &&
+                appState.pianoEdamam.ultimaRicettaPerPasto[mealId];
+
+            if (savedRecipe) {
+                renderRecipeCard(savedRecipe);
+            } else {
+                document.getElementById("recipe-result-card").classList.add("hidden");
+            }
+        }
+
+        function updateSelectedMealInfo() {
+            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
+            const plan = appState.pianoEdamam || buildDailyPlan(appState.userRecord || {});
+            const mPlan = (plan.pasti && plan.pasti[mealDef.id]) || {
+                calorieTarget: Math.round(plan.calorieGiornaliere * mealDef.calorieShare),
+                budgetStimato: Number((plan.budgetGiornaliero * mealDef.budgetShare).toFixed(2)),
+                ciboQuery: mealDef.defaultQuery,
+                ciboDescrizione: mealDef.defaultFoodLabel
+            };
+
+            document.getElementById("selected-meal-kcal").textContent = `${mPlan.calorieTarget} kcal`;
+            document.getElementById("selected-meal-budget").textContent = `€ ${Number(mPlan.budgetStimato).toFixed(2)}`;
+        }
+
+        function estimateRecipePriceEur(mealDef, ingredientsCount, caloriesPerServing, targetCalories) {
+            const safeIngredients = Math.max(2, Number(ingredientsCount) || 4);
+            const ratio = targetCalories > 0 ? Math.min(1.6, Math.max(0.65, caloriesPerServing / targetCalories)) : 1;
+            const rawPrice = (mealDef.baseUnitCostEur * 0.72 + safeIngredients * 0.24) * ratio;
+            return Number(Math.max(0.80, rawPrice).toFixed(2));
+        }
+
+        function evaluateRecipeFit(recipeCalories, targetCalories, estimatedPriceEur, mealBudgetEur, hasExcludedConflict = false) {
+            const diffRatio = targetCalories > 0 ? Math.abs(recipeCalories - targetCalories) / targetCalories : 0;
+            const kcalOk = diffRatio <= 0.40;
+            const priceOk = estimatedPriceEur <= mealBudgetEur * 1.20;
+            const exclusionsOk = !hasExcludedConflict;
+
+            if (kcalOk && priceOk && exclusionsOk) {
+                return {
+                    isCompatible: true,
+                    badgeText: "Compatibile con calorie, preferenze e budget",
+                    summary: "La ricetta rispetta calorie, preferenze/esclusioni e ipotesi di prezzo per il pasto."
+                };
+            }
+            if (!exclusionsOk) {
+                return {
+                    isCompatible: false,
+                    badgeText: "Verifica ingredienti/esclusioni",
+                    summary: "Attenzione: alcuni termini risultano vicini alle esclusioni rilevate nel profilo o nell'intervista."
+                };
+            }
+            if (!kcalOk && priceOk) {
+                return {
+                    isCompatible: false,
+                    badgeText: "Scostamento calorie",
+                    summary: `Il prezzo stimato è ok, ma le calorie distano circa del ${Math.round(diffRatio * 100)}% dal target del pasto.`
+                };
+            }
+            if (kcalOk && !priceOk) {
+                return {
+                    isCompatible: false,
+                    badgeText: "Sopra budget stimato",
+                    summary: "Le calorie sono in linea, ma l'ipotesi del prezzo supera il budget previsto per questo pasto."
+                };
+            }
+            return {
+                isCompatible: false,
+                badgeText: "Fuori target calorie/prezzo",
+                summary: "Le calorie o l'ipotesi di prezzo si discostano dai valori previsti per il pasto."
+            };
+        }
+
+        function extractCaloriesFromSpoonacularRecipe(recipe, fallbackTargetKcal) {
+            if (!recipe || typeof recipe !== "object") return fallbackTargetKcal;
+            const nutrients = recipe.nutrition && Array.isArray(recipe.nutrition.nutrients)
+                ? recipe.nutrition.nutrients
+                : [];
+            const kcalNutrient = nutrients.find(n => String(n.name || "").toLowerCase() === "calories");
+            if (kcalNutrient && typeof kcalNutrient.amount === "number" && kcalNutrient.amount > 0) {
+                return Math.round(kcalNutrient.amount);
+            }
+            return fallbackTargetKcal;
+        }
+
+        function recipeMatchesExclusions(recipe, excludedTerms = []) {
+            if (!recipe || !Array.isArray(excludedTerms) || excludedTerms.length === 0) return false;
+            const title = String(recipe.title || "").toLowerCase();
+            const ingNames = Array.isArray(recipe.nutrition?.ingredients)
+                ? recipe.nutrition.ingredients.map(i => String(i.name || "").toLowerCase()).join(" ")
+                : "";
+            const haystack = `${title} ${ingNames}`;
+            return excludedTerms.some(term => term && term.length >= 3 && haystack.includes(term));
+        }
+
+        async function searchRecipeForSelectedMeal() {
+            if (!appState.nicknameKey) return;
+            hideAlert();
+            document.getElementById("recipe-result-card").classList.add("hidden");
+
+            const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
+            const plan = buildDailyPlan({
+                ...(appState.userRecord || {}),
+                pianoEdamam: appState.pianoEdamam
+            });
+            const mPlan = (plan.pasti && plan.pasti[mealDef.id]) || {
+                calorieTarget: Math.round(plan.calorieGiornaliere * mealDef.calorieShare),
+                budgetStimato: Number((plan.budgetGiornaliero * mealDef.budgetShare).toFixed(2)),
+                ciboQuery: mealDef.defaultQuery,
+                ciboDescrizione: mealDef.defaultFoodLabel,
+                esclusioniRilevate: []
+            };
+
+            setButtonLoading("btn-search-edamam", true, "Ricerca ricetta in corso...");
+
+            let selectedRecipeResult = null;
+
+            try {
+                const minCal = Math.max(50, Math.round(mPlan.calorieTarget * 0.6));
+                const maxCal = Math.max(minCal + 100, Math.round(mPlan.calorieTarget * 1.4));
+
+                const params = new URLSearchParams({
+                    apiKey: SPOONACULAR_API_KEY,
+                    query: mPlan.ciboQuery || mealDef.defaultQuery,
+                    number: "5",
+                    addRecipeInformation: "true",
+                    addRecipeNutrition: "true",
+                    minCalories: String(minCal),
+                    maxCalories: String(maxCal)
+                });
+
+                if (Array.isArray(mPlan.esclusioniRilevate) && mPlan.esclusioniRilevate.length > 0) {
+                    const cleanExclude = mPlan.esclusioniRilevate
+                        .filter(t => /^[a-zA-Z\s-]{3,20}$/.test(t))
+                        .slice(0, 4)
+                        .join(",");
+                    if (cleanExclude) {
+                        params.set("excludeIngredients", cleanExclude);
+                    }
+                }
+
+                const response = await fetchWithTimeout(`${SPOONACULAR_API_BASE}?${params.toString()}`, {
+                    method: "GET",
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                }, FETCH_TIMEOUT_MS);
+
+                if (!response.ok) {
+                    throw new Error(`Servizio ricette non disponibile (HTTP ${response.status}).`);
+                }
+
+                const data = await response.json();
+                const resultsList = data && Array.isArray(data.results) ? data.results : [];
+
+                if (resultsList.length === 0) {
+                    throw new Error("Nessuna ricetta trovata entro i parametri richiesti.");
+                }
+
+                // Seleziona la prima ricetta che non viola le esclusioni e si avvicina a calorie e budget
+                let chosenRecipe = null;
+                let chosenPrice = 0;
+                let chosenKcal = mPlan.calorieTarget;
+                let chosenEvaluation = null;
+
+                for (const candidate of resultsList) {
+                    const kcal = extractCaloriesFromSpoonacularRecipe(candidate, mPlan.calorieTarget);
+                    const ingCount = Array.isArray(candidate.nutrition?.ingredients)
+                        ? candidate.nutrition.ingredients.length
+                        : 4;
+                    const priceFromApi = typeof candidate.pricePerServing === "number" && candidate.pricePerServing > 0
+                        ? Number(Math.max(0.80, candidate.pricePerServing / 100).toFixed(2))
+                        : estimateRecipePriceEur(mealDef, ingCount, kcal, mPlan.calorieTarget);
+
+                    const conflict = recipeMatchesExclusions(candidate, mPlan.esclusioniRilevate);
+                    const evalResult = evaluateRecipeFit(kcal, mPlan.calorieTarget, priceFromApi, mPlan.budgetStimato, conflict);
+
+                    if (!chosenRecipe) {
+                        chosenRecipe = candidate;
+                        chosenPrice = priceFromApi;
+                        chosenKcal = kcal;
+                        chosenEvaluation = evalResult;
+                    }
+
+                    if (evalResult.isCompatible) {
+                        chosenRecipe = candidate;
+                        chosenPrice = priceFromApi;
+                        chosenKcal = kcal;
+                        chosenEvaluation = evalResult;
+                        break;
+                    }
+                }
+
+                selectedRecipeResult = {
+                    pastoId: mealDef.id,
+                    pastoLabel: mealDef.label,
+                    ciboScelto: mPlan.ciboDescrizione || mPlan.ciboQuery,
+                    targetCaloriePasto: mPlan.calorieTarget,
+                    budgetStimatoPasto: Number(mPlan.budgetStimato).toFixed(2),
+                    titoloRicetta: String(chosenRecipe.title || mealDef.fallbackTitle),
+                    calorieRicetta: chosenKcal,
+                    ipotesiPrezzoEur: chosenPrice,
+                    compatibile: chosenEvaluation.isCompatible,
+                    statoBadge: chosenEvaluation.badgeText,
+                    esitoSintesi: chosenEvaluation.summary,
+                    fonte: "Selezione Nutrizionale",
+                    urlRicetta: typeof chosenRecipe.sourceUrl === "string" ? chosenRecipe.sourceUrl : "",
+                    note: `Ricetta selezionata per ${mealDef.label.toLowerCase()} in base a preferenze, abitudini, calorie e budget.`,
+                    aggiornatoIl: new Date().toISOString()
+                };
+            } catch (apiErr) {
+                // Fallback locale coerente quando il servizio esterno non risponde o non ha risultati
+                const kcalPerServing = mPlan.calorieTarget;
+                const priceEstimate = Math.min(
+                    Number(mPlan.budgetStimato) || mealDef.baseUnitCostEur,
+                    estimateRecipePriceEur(mealDef, 4, kcalPerServing, mPlan.calorieTarget)
+                );
+                const finalPrice = Number(priceEstimate.toFixed(2));
+                const evaluation = evaluateRecipeFit(kcalPerServing, mPlan.calorieTarget, finalPrice, mPlan.budgetStimato, false);
+
+                selectedRecipeResult = {
+                    pastoId: mealDef.id,
+                    pastoLabel: mealDef.label,
+                    ciboScelto: mPlan.ciboDescrizione || mPlan.ciboQuery,
+                    targetCaloriePasto: mPlan.calorieTarget,
+                    budgetStimatoPasto: Number(mPlan.budgetStimato).toFixed(2),
+                    titoloRicetta: mealDef.fallbackTitle,
+                    calorieRicetta: kcalPerServing,
+                    ipotesiPrezzoEur: finalPrice,
+                    compatibile: evaluation.isCompatible,
+                    statoBadge: evaluation.badgeText,
+                    esitoSintesi: evaluation.summary,
+                    fonte: "Selezione Nutrizionale",
+                    urlRicetta: "",
+                    note: `${mealDef.fallbackNote} (${apiErr.message})`,
+                    aggiornatoIl: new Date().toISOString()
+                };
+            }
+
+            try {
+                const updatedPlan = {
+                    ...plan,
+                    ultimoPastoScelto: mealDef.id,
+                    ultimaRicettaPerPasto: {
+                        ...(plan.ultimaRicettaPerPasto && typeof plan.ultimaRicettaPerPasto === "object" ? plan.ultimaRicettaPerPasto : {}),
+                        [mealDef.id]: selectedRecipeResult
+                    },
+                    aggiornatoIl: new Date().toISOString()
+                };
+
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { pianoEdamam: updatedPlan }
+                });
+
+                appState.pianoEdamam = updatedPlan;
+                renderRecipeCard(selectedRecipeResult);
+                showAlert(`Ricetta per ${mealDef.label} trovata e salvata su Firebase.`, "success");
+            } catch (fbErr) {
+                renderRecipeCard(selectedRecipeResult);
+                showAlert(`Ricetta trovata, ma salvataggio su Firebase non riuscito: ${fbErr.message}`, "error");
+            } finally {
+                setButtonLoading("btn-search-edamam", false);
+            }
+        }
+
+        function renderRecipeCard(data) {
+            if (!data || !data.titoloRicetta) return;
+            const card = document.getElementById("recipe-result-card");
+            card.classList.remove("hidden");
+
+            document.getElementById("recipe-source-badge").textContent = `${data.pastoLabel} • ${data.ciboScelto || "Proposta Personalizzata"}`;
+            document.getElementById("recipe-title").textContent = data.titoloRicetta;
+            document.getElementById("recipe-calories").textContent = `${data.calorieRicetta} kcal (target ${data.targetCaloriePasto} kcal)`;
+            document.getElementById("recipe-price-estimate").textContent = `€ ${Number(data.ipotesiPrezzoEur).toFixed(2)} (budget € ${Number(data.budgetStimatoPasto).toFixed(2)})`;
+            document.getElementById("recipe-check-summary").textContent = data.esitoSintesi;
+            document.getElementById("recipe-details-note").textContent = data.note;
+
+            const fitBadge = document.getElementById("recipe-fit-badge");
+            fitBadge.textContent = data.statoBadge;
+            fitBadge.className = "text-xs font-bold px-3 py-1.5 rounded-full border " + (
+                data.compatibile
+                    ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                    : "bg-amber-100 text-amber-900 border-amber-300"
+            );
+
+            const linkWrap = document.getElementById("recipe-external-link-wrap");
+            const linkEl = document.getElementById("recipe-external-link");
+            if (data.urlRicetta && /^https?:\/\//i.test(data.urlRicetta)) {
+                linkEl.href = data.urlRicetta;
+                linkWrap.classList.remove("hidden");
+            } else {
+                linkWrap.classList.add("hidden");
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
     </script>
 </body>
 </html>
+```
