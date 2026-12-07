@@ -177,9 +177,7 @@
                                 type="number"
                                 id="input-peso-attuale"
                                 inputmode="decimal"
-                                step="0.1"
-                                min="30"
-                                max="300"
+                                step="any"
                                 required
                                 placeholder="0"
                                 class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-semibold"
@@ -192,9 +190,7 @@
                                 type="number"
                                 id="input-peso-obiettivo"
                                 inputmode="decimal"
-                                step="0.1"
-                                min="30"
-                                max="300"
+                                step="any"
                                 required
                                 placeholder="0"
                                 class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-semibold"
@@ -212,9 +208,7 @@
                                 type="number"
                                 id="input-tempo-settimane"
                                 inputmode="numeric"
-                                step="1"
-                                min="1"
-                                max="104"
+                                step="any"
                                 required
                                 placeholder="Es. 8"
                                 class="w-full sm:w-40 px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-base font-bold text-slate-900"
@@ -293,8 +287,7 @@
                                 type="number"
                                 id="input-budget-settimanale"
                                 inputmode="decimal"
-                                step="0.01"
-                                min="1"
+                                step="any"
                                 required
                                 placeholder="0"
                                 class="w-full pl-10 pr-4 py-3.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-lg font-bold text-slate-900"
@@ -1204,8 +1197,8 @@
         function hydrateLocalStateFromRecord(record, displayNickname) {
             const safeRecord = record && typeof record === "object" ? record : {};
             const savedWeeks = Number(safeRecord.tempoObiettivoSettimane);
-            const resolvedWeeks = Number.isFinite(savedWeeks) && savedWeeks >= 1
-                ? Math.round(savedWeeks)
+            const resolvedWeeks = Number.isFinite(savedWeeks) && savedWeeks > 0
+                ? savedWeeks
                 : 8;
 
             appState.userRecord = {
@@ -1376,15 +1369,15 @@
 
             const pesoAttuale = Number(document.getElementById("input-peso-attuale").value);
             const pesoObiettivo = Number(document.getElementById("input-peso-obiettivo").value);
-            const tempoSettimane = Math.round(Number(document.getElementById("input-tempo-settimane").value));
+            const tempoSettimane = Number(document.getElementById("input-tempo-settimane").value);
 
-            if (!(pesoAttuale >= 30 && pesoAttuale <= 300) || !(pesoObiettivo >= 30 && pesoObiettivo <= 300)) {
-                showAlert("Inserisci valori numerici validi compresi tra 30 kg e 300 kg.", "error");
+            if (!Number.isFinite(pesoAttuale) || pesoAttuale <= 0 || !Number.isFinite(pesoObiettivo) || pesoObiettivo <= 0) {
+                showAlert("Inserisci un peso attuale e un peso obiettivo numerici validi.", "error");
                 return;
             }
 
-            if (!(tempoSettimane >= 1 && tempoSettimane <= 104)) {
-                showAlert("Inserisci in quante settimane vuoi arrivare all'obiettivo (tra 1 e 104).", "error");
+            if (!Number.isFinite(tempoSettimane) || tempoSettimane <= 0) {
+                showAlert("Inserisci in quante settimane vuoi arrivare all'obiettivo.", "error");
                 return;
             }
 
@@ -1508,8 +1501,8 @@
             hideAlert();
 
             const budgetVal = Number(document.getElementById("input-budget-settimanale").value);
-            if (!(budgetVal >= 1)) {
-                showAlert("Inserisci un budget settimanale numerico valido superiore a 0 €.", "error");
+            if (!Number.isFinite(budgetVal) || budgetVal <= 0) {
+                showAlert("Inserisci un budget settimanale numerico valido.", "error");
                 return;
             }
 
@@ -1725,16 +1718,18 @@
         function buildDailyPlan(record) {
             const pesoAttuale = Number(record.pesoAttuale) > 0 ? Number(record.pesoAttuale) : 65;
             const pesoObiettivo = Number(record.pesoObiettivo) > 0 ? Number(record.pesoObiettivo) : pesoAttuale;
-            const weeks = Number(record.tempoObiettivoSettimane) >= 1 ? Math.round(Number(record.tempoObiettivoSettimane)) : 8;
+            const weeks = Number(record.tempoObiettivoSettimane) > 0 ? Number(record.tempoObiettivoSettimane) : 8;
             const constraints = parseInterviewConstraints(record.intervistaAI);
 
             const weightDiff = pesoObiettivo - pesoAttuale;
             const totalKcalDelta = weightDiff * 7700;
-            const dailyDeltaFromGoal = totalKcalDelta / Math.max(7, weeks * 7);
-            const clampedDelta = Math.max(-500, Math.min(500, dailyDeltaFromGoal));
+            const dailyDeltaFromGoal = totalKcalDelta / (weeks * 7);
 
-            let dailyCalories = (pesoAttuale * 22 * constraints.activityFactor) + clampedDelta;
-            dailyCalories = Math.round(Math.min(3400, Math.max(1400, dailyCalories)) / 10) * 10;
+            let dailyCalories = (pesoAttuale * 22 * constraints.activityFactor) + dailyDeltaFromGoal;
+            if (!Number.isFinite(dailyCalories) || dailyCalories <= 0) {
+                dailyCalories = 2000;
+            }
+            dailyCalories = Math.round(dailyCalories / 10) * 10;
 
             const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 70;
             const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
@@ -1805,7 +1800,7 @@
             appState.userRecord.pianoGiornaliero = plan;
 
             const weeks = plan.tempoObiettivoSettimane || appState.userRecord.tempoObiettivoSettimane || 8;
-            const days = weeks * 7;
+            const days = Number((weeks * 7).toFixed(1));
             const pAtt = plan.pesoAttuale ?? appState.userRecord.pesoAttuale;
             const pObb = plan.pesoObiettivo ?? appState.userRecord.pesoObiettivo;
 
@@ -2367,7 +2362,7 @@
                     }
                     window.speechSynthesis.speak(utterance);
                 } catch (_e) {
-                    // Fallback silenzioso se la sintesi vocale non è disponibile
+                    // Fallback silenzioso se la sintesi vocale non è supportata dal dispositivo
                 }
             }
         }
