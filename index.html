@@ -450,6 +450,9 @@
                         </div>
 
                         <div id="nearby-stores-pills" class="flex flex-wrap gap-2"></div>
+                        <p class="text-[11px] text-slate-500">
+                            Nota sui prezzi: non viene letto un giornalino/volantino esterno; i prezzi sono una stima per singolo ingrediente calibrata sull'insegna e sul budget del pasto.
+                        </p>
                     </div>
 
                     <!-- Metriche del giorno selezionato -->
@@ -484,7 +487,7 @@
                             </span>
                             <h3 id="calendar-month-title" class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Calendario</h3>
                             <p class="text-xs text-slate-600">
-                                Tocca qualsiasi giorno del calendario per aprire o generare il menù specifico di quella data (ogni pasto usa un solo negozio reale vicino).
+                                Tocca qualsiasi giorno del calendario per aprire o generare il menù specifico di quella data (ogni pasto usa un solo negozio reale vicino e rispetta la pausa di almeno 2 settimane per piatti uguali o simili).
                             </p>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -556,7 +559,7 @@
                     <div class="space-y-1">
                         <h3 id="single-meal-section-title" class="text-base sm:text-lg font-bold text-slate-900">Cerca o rigenera un singolo pasto</h3>
                         <p class="text-xs sm:text-sm text-slate-600">
-                            Valuta una ricetta per ciascun negozio reale vicino e sceglie quella con il miglior indice: Gusto (1–10) ÷ (Distanza km × Δkcal × Costo €).
+                            Seleziona il pasto e cerca o rigenera la proposta nel market più adatto con pausa di almeno 2 settimane per piatti uguali o simili.
                         </p>
                     </div>
 
@@ -587,7 +590,7 @@
                         onclick="searchRecipeForSelectedMeal()"
                         class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
                     >
-                        <span>Confronta negozi reali e trova proposta per questo pasto</span>
+                        <span>Trova proposta per questo pasto</span>
                     </button>
 
                     <!-- Indicatore caricamento generico -->
@@ -622,8 +625,8 @@
                         >
                     </div>
 
-                    <!-- Negozio unico reale, distanza, tempo di viaggio e indice -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-2xl border border-sky-200 p-3.5">
+                    <!-- Negozio unico reale, distanza, tempo di viaggio e tasto Indicazioni -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-2xl border border-sky-200 p-3.5 items-center">
                         <div>
                             <p class="text-[11px] font-bold uppercase text-sky-900">Negozio Reale Unico</p>
                             <p id="recipe-store-name" class="text-sm font-bold text-slate-900 mt-0.5">—</p>
@@ -633,15 +636,21 @@
                             <p class="text-[11px] font-bold uppercase text-sky-900">Distanza &amp; Tempo Viaggio</p>
                             <p id="recipe-store-travel" class="text-sm font-bold text-sky-800 mt-0.5">—</p>
                         </div>
-                        <div>
-                            <p class="text-[11px] font-bold uppercase text-sky-900">Indice Scelta Negozio</p>
-                            <p id="recipe-store-score" class="text-sm font-bold text-emerald-700 mt-0.5">—</p>
+                        <div class="flex sm:justify-end">
+                            <button
+                                type="button"
+                                id="btn-directions-recipe"
+                                onclick="openStoreDirections(getActiveDisplayedRecipe())"
+                                class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                            >
+                                🧭 Indicazioni
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Ingredienti con dosi precise e prezzi da negozio unico -->
+                    <!-- Ingredienti con dosi precise e prezzi stimati da negozio unico -->
                     <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2">
-                        <p id="recipe-ingredients-heading" class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti, Dosi Precise e Prezzi Negozio Unico</p>
+                        <p id="recipe-ingredients-heading" class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti, Dosi Precise e Prezzi Stimati Negozio Unico</p>
                         <ul id="recipe-ingredients-list" class="list-disc list-inside space-y-1 text-sm font-medium text-slate-800"></ul>
                     </div>
 
@@ -651,7 +660,7 @@
                             <p id="recipe-calories" class="text-base font-bold text-slate-900 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Costo Reale Negozio</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Costo Stimato Negozio</p>
                             <p id="recipe-price-estimate" class="text-base font-bold text-emerald-700 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
@@ -746,11 +755,19 @@
                         >
                     </div>
 
-                    <!-- Negozio unico reale, distanza e tempo di viaggio necessario -->
-                    <div class="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 space-y-1.5">
-                        <p class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Punto Vendita Reale Unico &amp; Tempo di Viaggio</p>
-                        <p id="info-page-store-travel" class="text-sm font-semibold text-slate-900"></p>
-                        <p id="info-page-score-breakdown" class="text-xs text-slate-600"></p>
+                    <!-- Negozio unico reale, distanza, tempo di viaggio e tasto Indicazioni -->
+                    <div class="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Punto Vendita Reale Unico &amp; Tempo di Viaggio</p>
+                            <p id="info-page-store-travel" class="text-sm font-semibold text-slate-900"></p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="openStoreDirections(getActiveDisplayedRecipe())"
+                            class="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0"
+                        >
+                            🧭 Indicazioni
+                        </button>
                     </div>
 
                     <!-- 1. INGREDIENTI E DOSI PRECISE -->
@@ -853,16 +870,13 @@
         const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
         const RECIPE_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
         const RECIPE_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
-        const OVERPASS_ENDPOINTS = [
-            "https://overpass-api.de/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.openstreetmap.fr/api/interpreter"
-        ];
+        const OVERPASS_API_URL = "https://overpass-api.de/api/interpreter";
         const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
         const FETCH_TIMEOUT_MS = 7500;
         const CALORIE_TOLERANCE_KCAL = 10;
-        const storeSearchCache = new Map();
+        const DISH_COOLDOWN_DAYS = 14;
 
+        // Stime indicative per insegna abbinate ai supermercati reali trovati via Overpass
         const BRAND_PRICE_PROFILES = {
             eurospin: { label: "Eurospin", multiplier: 0.87 },
             lidl: { label: "Lidl", multiplier: 0.90 },
@@ -1286,7 +1300,7 @@
         };
 
         // =====================================================================
-        // 1. GEOLOCALIZZAZIONE REALE + RICERCA NEGOZI REALI ON-DEMAND (OVERPASS & NOMINATIM)
+        // 1. GEOLOCALIZZAZIONE REALE + RICERCA NEGOZI REALI ON-DEMAND + INDICAZIONI
         // =====================================================================
         function computeDistanceKm(lat1, lon1, lat2, lon2) {
             const toRad = deg => (deg * Math.PI) / 180;
@@ -1318,7 +1332,64 @@
             return BRAND_PRICE_PROFILES.default;
         }
 
-        function parseOverpassElementsIntoStores(elements, lat, lon, maxKm) {
+        function openStoreDirections(recipeObj) {
+            const recipe = recipeObj || getActiveDisplayedRecipe();
+            if (!recipe) {
+                showAlert("Nessun market associato alla ricetta corrente.", "info");
+                return;
+            }
+
+            const storeName = String(recipe.negozioNome || "").trim();
+            const storeAddr = String(recipe.negozioIndirizzo || "").trim();
+            const hasCoords = Number.isFinite(Number(recipe.negozioLat)) && Number.isFinite(Number(recipe.negozioLon));
+
+            let mapsUrl = "";
+            if (hasCoords) {
+                const params = new URLSearchParams({
+                    api: "1",
+                    destination: `${Number(recipe.negozioLat)},${Number(recipe.negozioLon)}`,
+                    travelmode: "driving"
+                });
+                mapsUrl = `https://www.google.com/maps/dir/?${params.toString()}`;
+            } else {
+                const queryParts = [storeName, storeAddr !== "Indirizzo OpenStreetMap" ? storeAddr : ""].filter(Boolean).join(", ");
+                const params = new URLSearchParams({
+                    api: "1",
+                    destination: queryParts || "Supermercato",
+                    travelmode: "driving"
+                });
+                mapsUrl = `https://www.google.com/maps/dir/?${params.toString()}`;
+            }
+
+            window.open(mapsUrl, "_blank", "noopener,noreferrer");
+        }
+
+        async function fetchRealStoresAroundCoords(lat, lon, maxKm = appState.maxStoreDistanceKm) {
+            const radiusMeters = Math.min(45000, Math.max(500, Math.round((Number(maxKm) || 8) * 1000)));
+            const overpassQuery = `
+                [out:json][timeout:10];
+                (
+                  node["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
+                  way["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
+                  node["shop"="convenience"](around:${radiusMeters},${lat},${lon});
+                );
+                out center 40;
+            `;
+
+            const response = await fetchWithTimeout(OVERPASS_API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+                },
+                body: `data=${encodeURIComponent(overpassQuery)}`
+            }, 9000);
+
+            if (!response.ok) {
+                throw new Error(`Overpass HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            const elements = Array.isArray(data?.elements) ? data.elements : [];
             const seenSignature = new Set();
             const parsedStores = [];
 
@@ -1362,46 +1433,6 @@
             return parsedStores.slice(0, 12);
         }
 
-        async function fetchRealStoresAroundCoords(lat, lon, maxKm = appState.maxStoreDistanceKm) {
-            const clampedKm = Math.min(35, Math.max(0.5, Number(maxKm) || 8));
-            const cacheKey = `${Number(lat).toFixed(3)}_${Number(lon).toFixed(3)}_${clampedKm}`;
-            if (storeSearchCache.has(cacheKey)) {
-                return storeSearchCache.get(cacheKey);
-            }
-
-            const radiusMeters = Math.round(clampedKm * 1000);
-            const overpassQuery = `[out:json][timeout:8];(node["shop"~"supermarket|convenience"](around:${radiusMeters},${lat},${lon});way["shop"~"supermarket|convenience"](around:${radiusMeters},${lat},${lon}););out center 35;`;
-
-            let lastError = null;
-            for (const endpoint of OVERPASS_ENDPOINTS) {
-                try {
-                    const response = await fetchWithTimeout(endpoint, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-                            "Accept": "application/json"
-                        },
-                        body: `data=${encodeURIComponent(overpassQuery)}`
-                    }, 6500);
-
-                    if (!response.ok) {
-                        lastError = new Error(`Overpass HTTP ${response.status}`);
-                        continue;
-                    }
-
-                    const data = await response.json();
-                    const elements = Array.isArray(data?.elements) ? data.elements : [];
-                    const parsedStores = parseOverpassElementsIntoStores(elements, lat, lon, clampedKm);
-                    storeSearchCache.set(cacheKey, parsedStores);
-                    return parsedStores;
-                } catch (err) {
-                    lastError = err;
-                }
-            }
-
-            throw lastError || new Error("Tutti i server OpenStreetMap non hanno risposto.");
-        }
-
         async function geocodeCityQuery(cityQuery) {
             const params = new URLSearchParams({
                 q: cityQuery,
@@ -1411,10 +1442,7 @@
             });
             const res = await fetchWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, {
                 method: "GET",
-                headers: {
-                    "Accept": "application/json",
-                    "Accept-Language": "it"
-                }
+                headers: { "Accept": "application/json" }
             }, 6500);
             if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
             const list = await res.json();
@@ -1440,6 +1468,8 @@
                     id: "fallback_local_market",
                     nome: "Supermercato locale (attiva GPS o inserisci città)",
                     indirizzo: "Posizione non ancora rilevata",
+                    lat: null,
+                    lon: null,
                     distanzaKm: 1.5,
                     tempoViaggioMin: 5,
                     priceMultiplier: 1.0,
@@ -1514,7 +1544,7 @@
             } catch (_err) {
                 renderNearbyStoresBar();
                 if (showFeedback) {
-                    showAlert("I server di OpenStreetMap sono temporaneamente congestionati: riprova tra qualche secondo oppure inserisci la città.", "error");
+                    showAlert("Impossibile contattare OpenStreetMap al momento: riprova tra qualche secondo.", "error");
                 }
             }
         }
@@ -1577,7 +1607,7 @@
                 };
                 await refreshRealStoresAtCurrentCoords(true);
             } catch (_e) {
-                showAlert("Errore durante la ricerca della città: riprova tra qualche secondo.", "error");
+                showAlert("Errore durante la ricerca della città: riprova.", "error");
             } finally {
                 setButtonLoading("btn-search-city-stores", false);
             }
@@ -1735,6 +1765,12 @@
         function getTodayDateKey() {
             const now = new Date();
             return formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        function dateKeyToDayNumber(dateKey) {
+            if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+            const [y, m, d] = dateKey.split("-").map(Number);
+            return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
         }
 
         function formatDateReadableItalian(dateKey) {
@@ -2605,7 +2641,7 @@
             });
 
             const readableDate = formatDateReadableItalian(dateKey);
-            const rationale = `Piano per ${readableDate}: ${dailyCalories} kcal variabili per data, con un solo negozio reale vicino per pasto (entro ${appState.maxStoreDistanceKm} km) e spesa nel budget di € ${weeklyBudget.toFixed(2).replace(".", ",")} settimanali.`;
+            const rationale = `Piano per ${readableDate}: ${dailyCalories} kcal variabili per data, un solo market reale vicino per pasto (entro ${appState.maxStoreDistanceKm} km) con pausa di almeno 2 settimane per piatti uguali o simili e spesa entro € ${weeklyBudget.toFixed(2).replace(".", ",")} settimanali.`;
 
             return {
                 dataRiferimento: dateKey,
@@ -2666,8 +2702,95 @@
         }
 
         // =====================================================================
-        // 7. MOTORE RICETTE: GUSTO (QUESTIONARIO + PARERE SCRITTO), DOSI PRECISE E INDICE COMPLETO
+        // 7. MOTORE RICETTE: GUSTO (QUESTIONARIO + PARERE), PAUSA 2 SETTIMANE E DOSI
         // =====================================================================
+        function normalizeDishSignature(title = "", ingredientsText = "") {
+            const stop = new Set(["con", "alla", "alle", "allo", "del", "dei", "delle", "degli", "e", "di", "in", "su", "per", "fresca", "fresche", "fresco", "bianco", "bianca", "naturale", "integrale", "supermercato", "locale"]);
+            const raw = `${title} ${ingredientsText}`
+                .toLowerCase()
+                .replace(/\([^)]*\)/g, " ")
+                .replace(/[^a-zàèéìòóù0-9\s]/g, " ")
+                .split(/\s+/)
+                .filter(w => w.length >= 3 && !stop.has(w));
+            return Array.from(new Set(raw)).sort();
+        }
+
+        function areDishesSimilar(titleA, ingA, titleB, ingB) {
+            const cleanA = String(titleA || "").toLowerCase().trim();
+            const cleanB = String(titleB || "").toLowerCase().trim();
+            if (!cleanA || !cleanB) return false;
+            if (cleanA === cleanB || cleanA.includes(cleanB) || cleanB.includes(cleanA)) {
+                return true;
+            }
+            const setA = new Set(normalizeDishSignature(titleA, ingA));
+            const setB = new Set(normalizeDishSignature(titleB, ingB));
+            if (setA.size === 0 || setB.size === 0) return false;
+            let overlap = 0;
+            setA.forEach(tok => {
+                if (setB.has(tok)) overlap += 1;
+            });
+            const minSize = Math.min(setA.size, setB.size);
+            return overlap >= 2 && (overlap / minSize) >= 0.65;
+        }
+
+        function isDishWithinTwoWeeksCooldown(title, ingredientsText = "", referenceDateKey = "") {
+            const targetDayNum = dateKeyToDayNumber(referenceDateKey || appState.selectedCalendarDateKey || getTodayDateKey());
+            const todayDayNum = dateKeyToDayNumber(getTodayDateKey());
+            const baseDay = targetDayNum ?? todayDayNum ?? 0;
+
+            const historyEntries = [];
+            const calMap = appState.userRecord.calendarioPasti || {};
+            Object.entries(calMap).forEach(([dKey, entry]) => {
+                const entryDay = dateKeyToDayNumber(dKey);
+                if (entryDay === null || !entry?.pasti) return;
+                Object.values(entry.pasti).forEach(mealItem => {
+                    if (mealItem?.titolo) {
+                        historyEntries.push({
+                            dayNum: entryDay,
+                            titolo: mealItem.titolo,
+                            ingredienti: mealItem.ingredienti || ""
+                        });
+                    }
+                });
+            });
+
+            const chosenMap = appState.userRecord.pastiScelti || {};
+            Object.values(chosenMap).forEach(mealItem => {
+                if (mealItem?.titolo) {
+                    const isoDay = mealItem.aggiornatoIl
+                        ? Math.floor(new Date(mealItem.aggiornatoIl).getTime() / 86400000)
+                        : todayDayNum;
+                    historyEntries.push({
+                        dayNum: isoDay ?? todayDayNum,
+                        titolo: mealItem.titolo,
+                        ingredienti: mealItem.ingredienti || ""
+                    });
+                }
+            });
+
+            const ratingsMap = appState.userRecord.valutazioniRicette || {};
+            Object.values(ratingsMap).forEach(rItem => {
+                if (rItem?.titolo) {
+                    const isoDay = rItem.aggiornatoIl
+                        ? Math.floor(new Date(rItem.aggiornatoIl).getTime() / 86400000)
+                        : todayDayNum;
+                    historyEntries.push({
+                        dayNum: isoDay ?? todayDayNum,
+                        titolo: rItem.titolo,
+                        ingredienti: ""
+                    });
+                }
+            });
+
+            return historyEntries.some(hist => {
+                const dayDiff = Math.abs(baseDay - Number(hist.dayNum));
+                if (dayDiff < DISH_COOLDOWN_DAYS) {
+                    return areDishesSimilar(title, ingredientsText, hist.titolo, hist.ingredienti);
+                }
+                return false;
+            });
+        }
+
         function getRecipeRatingKey(title) {
             return sanitizeFirebaseKey(String(title || "").toLowerCase().trim()) || "ricetta";
         }
@@ -2735,15 +2858,11 @@
 
             positiveNotes.forEach(note => {
                 const words = note.split(/\s+/).filter(w => w.length >= 4);
-                if (words.some(w => candCorpus.includes(w))) {
-                    taste += 0.5;
-                }
+                if (words.some(w => candCorpus.includes(w))) taste += 0.5;
             });
             negativeNotes.forEach(note => {
                 const words = note.split(/\s+/).filter(w => w.length >= 4);
-                if (words.some(w => candCorpus.includes(w))) {
-                    taste -= 0.8;
-                }
+                if (words.some(w => candCorpus.includes(w))) taste -= 0.8;
             });
 
             return Number(Math.min(10, Math.max(1, taste)).toFixed(1));
@@ -2765,7 +2884,7 @@
             };
         }
 
-        function rankCandidatesForMeal(mealDef, record, excludedTitles = [], dateSeed = 0) {
+        function rankCandidatesForMeal(mealDef, record, excludedTitles = [], dateSeed = 0, referenceDateKey = "") {
             const constraints = parseInterviewConstraints(record.intervistaAI);
             const likedLabels = Array.isArray(record.cibi)
                 ? record.cibi.map(c => `${String(c.nome || "").toLowerCase()} ${String(c.id || "").toLowerCase()}`)
@@ -2789,7 +2908,12 @@
             });
 
             const basePool = filteredByExclusions.length > 0 ? filteredByExclusions : allCandidates;
-            const nonRepeatedPool = basePool.filter(c => !excludedSet.has(c.italianFood.toLowerCase()));
+            const nonRepeatedPool = basePool.filter(c => {
+                const lower = c.italianFood.toLowerCase();
+                if (excludedSet.has(lower)) return false;
+                const ingStr = (c.ingredientItems || []).map(i => i.nome).join(" ");
+                return !isDishWithinTwoWeeksCooldown(c.italianFood, ingStr, referenceDateKey);
+            });
             const pool = nonRepeatedPool.length > 0 ? nonRepeatedPool : basePool;
 
             const scored = pool.map((cand, idx) => {
@@ -2949,10 +3073,10 @@
 
         function formatIngredientLineWithDose(d) {
             const dosePrefix = d.dose ? `${d.dose} di ` : "";
-            return `${dosePrefix}${d.label} — ${d.negozio} (€ ${d.prezzoEur.toFixed(2).replace(".", ",")})`;
+            return `${dosePrefix}${d.label} — ${d.negozio} (stima € ${d.prezzoEur.toFixed(2).replace(".", ",")})`;
         }
 
-        async function fetchRecipeFromApiForCandidate(candidate, mealDef, selection, targetCalories, mealBudgetLimit, store) {
+        async function fetchRecipeFromApiForCandidate(candidate, mealDef, selection, targetCalories, mealBudgetLimit, store, referenceDateKey = "") {
             try {
                 const params = new URLSearchParams({
                     apiKey: RECIPE_API_KEY,
@@ -2983,10 +3107,6 @@
                     if (isRecipeDislikedByUser(itemTitle)) continue;
                     if (recipeViolatesExclusions(item, selection.exclusions)) continue;
 
-                    const rawKcal = extractRecipeCalories(item);
-                    const calibrated = calibratePortionNearTarget(rawKcal, targetCalories, `${itemTitle}:${store.id}`);
-                    if (!calibrated) continue;
-
                     const apiIngredientItems = Array.isArray(item.nutrition?.ingredients) && item.nutrition.ingredients.length > 0
                         ? item.nutrition.ingredients.slice(0, 5).map(i => {
                             const amt = Number(i.amount);
@@ -2997,6 +3117,13 @@
                             return { nome: String(i.name || "").trim(), quantita: doseStr };
                         }).filter(x => x.nome)
                         : candidate.ingredientItems;
+
+                    const ingSummary = apiIngredientItems.map(x => x.nome).join(" ");
+                    if (isDishWithinTwoWeeksCooldown(itemTitle, ingSummary, referenceDateKey)) continue;
+
+                    const rawKcal = extractRecipeCalories(item);
+                    const calibrated = calibratePortionNearTarget(rawKcal, targetCalories, `${itemTitle}:${store.id}`);
+                    if (!calibrated) continue;
 
                     const costCalc = computeRecipeCostForSingleStore(
                         store,
@@ -3030,18 +3157,18 @@
                         negozioId: store.id,
                         negozioNome: store.nome,
                         negozioIndirizzo: store.indirizzo || "",
+                        negozioLat: Number.isFinite(Number(store.lat)) ? Number(store.lat) : null,
+                        negozioLon: Number.isFinite(Number(store.lon)) ? Number(store.lon) : null,
                         distanzaNegozioKm: store.distanzaKm,
                         tempoViaggioMin: store.tempoViaggioMin,
                         punteggioNegozio: scoreInfo.score,
-                        gustoValutazione: scoreInfo.tasteOneToTen,
-                        distanzaKcal: scoreInfo.kcalDiff,
                         ingredientiDettaglio: costCalc.dettaglioIngredienti,
                         ingredientiList: costCalc.dettaglioIngredienti.map(formatIngredientLineWithDose),
                         ingredienti: costCalc.dettaglioIngredienti.map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`).join(", "),
                         preparazionePassi: extractApiSteps(item, candidate.steps),
                         fonteApi: true,
                         inventataDaAI: false,
-                        note: `Ricetta da API • Tutto acquistato da ${store.nome} (${store.distanzaKm} km, ~${store.tempoViaggioMin} min) • Indice ${scoreInfo.score} [gusto ${scoreInfo.tasteOneToTen}/10 ÷ (${store.distanzaKm} km × Δ${scoreInfo.kcalDiff} kcal × € ${costCalc.totaleEur.toFixed(2)})].`,
+                        note: `Ricetta da API • Market unico: ${store.nome} (${store.distanzaKm} km, ~${store.tempoViaggioMin} min) • Prezzi stimati per insegna/budget (nessun giornalino esterno) • Pausa ≥ 2 settimane per piatti simili.`,
                         aggiornatoIl: new Date().toISOString()
                     };
                 }
@@ -3051,12 +3178,12 @@
             return null;
         }
 
-        function inventLastResortLocalRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "", dateLabel = "", variantSeed = 0, store = null) {
+        function inventLastResortLocalRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "", dateLabel = "", variantSeed = 0, store = null, referenceDateKey = "") {
             const activeStore = store || getActiveCandidateStores()[0];
             const timeLabel = scheduledTime || mealDef.defaultTime;
             const safeCalories = Math.max(60, Math.round(targetCalories));
             const budgetCap = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0 ? mealBudgetLimit : 3.50;
-            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, [], variantSeed);
+            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, [], variantSeed, referenceDateKey);
             const cand = selection.rankedCandidates[Math.abs(variantSeed) % Math.max(1, selection.rankedCandidates.length)] || mealDef.defaultCandidate;
 
             const filteredItems = (cand.ingredientItems || []).filter(ing =>
@@ -3092,18 +3219,18 @@
                 negozioId: activeStore.id,
                 negozioNome: activeStore.nome,
                 negozioIndirizzo: activeStore.indirizzo || "",
+                negozioLat: Number.isFinite(Number(activeStore.lat)) ? Number(activeStore.lat) : null,
+                negozioLon: Number.isFinite(Number(activeStore.lon)) ? Number(activeStore.lon) : null,
                 distanzaNegozioKm: activeStore.distanzaKm,
                 tempoViaggioMin: activeStore.tempoViaggioMin,
                 punteggioNegozio: scoreInfo.score,
-                gustoValutazione: scoreInfo.tasteOneToTen,
-                distanzaKcal: scoreInfo.kcalDiff,
                 ingredientiDettaglio: costCalc.dettaglioIngredienti,
                 ingredientiList: costCalc.dettaglioIngredienti.map(formatIngredientLineWithDose),
                 ingredienti: costCalc.dettaglioIngredienti.map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`).join(", "),
                 preparazionePassi: cand.steps,
                 fonteApi: false,
                 inventataDaAI: true,
-                note: `Fallback (ultima spiaggia)${dateNote} • Negozio unico: ${activeStore.nome} (${activeStore.distanzaKm} km, ~${activeStore.tempoViaggioMin} min) • Gusto ${scoreInfo.tasteOneToTen}/10 • Indice ${scoreInfo.score}.`,
+                note: `Fallback (ultima spiaggia)${dateNote} • Market unico: ${activeStore.nome} (${activeStore.distanzaKm} km, ~${activeStore.tempoViaggioMin} min) • Prezzi stimati per insegna/budget (nessun giornalino esterno) • Pausa ≥ 2 settimane.`,
                 aggiornatoIl: new Date().toISOString()
             };
         }
@@ -3115,11 +3242,13 @@
             excludedTitles = [],
             scheduledTimeOverride = "",
             dateLabel = "",
-            variantSeed = 0
+            variantSeed = 0,
+            referenceDateKey = ""
         }) {
             const mealDef = MEAL_CONFIGS.find(m => m.id === mealId) || MEAL_CONFIGS[1];
             const nearbyStores = getActiveCandidateStores().slice(0, 6);
-            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, excludedTitles, variantSeed);
+            const activeDateKey = referenceDateKey || appState.selectedCalendarDateKey || getTodayDateKey();
+            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, excludedTitles, variantSeed, activeDateKey);
             const finalTime = scheduledTimeOverride || selection.scheduledTime || mealDef.defaultTime;
             const excludedSet = new Set((excludedTitles || []).map(t => String(t).toLowerCase().trim()));
 
@@ -3134,7 +3263,8 @@
                     { ...selection, scheduledTime: finalTime },
                     targetCalories,
                     mealBudgetLimit,
-                    store
+                    store,
+                    activeDateKey
                 );
                 if (apiProposal && !excludedSet.has(apiProposal.titolo.toLowerCase())) {
                     evaluatedOptions.push(apiProposal);
@@ -3156,7 +3286,8 @@
                     finalTime,
                     dateLabel,
                     variantSeed + sIdx,
-                    store
+                    store,
+                    activeDateKey
                 );
                 if (!excludedSet.has(fb.titolo.toLowerCase())) {
                     evaluatedOptions.push(fb);
@@ -3176,7 +3307,8 @@
                 finalTime,
                 dateLabel,
                 variantSeed + 1,
-                nearbyStores[0]
+                nearbyStores[0],
+                activeDateKey
             );
         }
 
@@ -3310,10 +3442,10 @@
             }
 
             document.getElementById("search-loading-text").textContent = forceChange
-                ? `Rigenerazione pasto ${mealDef.label} con confronto negozi reali entro ${appState.maxStoreDistanceKm} km...`
-                : `Interrogazione API ricette e confronto negozi reali entro ${appState.maxStoreDistanceKm} km...`;
+                ? `Rigenerazione pasto ${mealDef.label} entro ${appState.maxStoreDistanceKm} km (pausa ≥ 2 settimane per piatti simili)...`
+                : `Interrogazione API ricette e selezione market entro ${appState.maxStoreDistanceKm} km...`;
             document.getElementById("search-loading-box").classList.remove("hidden");
-            setButtonLoading("btn-search-recipe", true, "Confronto negozi...");
+            setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
             setButtonLoading("btn-change-recipe", true, "Rigenero...");
 
             const nextVariantSeed = excludedSet.size + (forceChange ? 1 : 0);
@@ -3325,7 +3457,8 @@
                 excludedTitles: Array.from(excludedSet),
                 scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime,
                 dateLabel: formatDateReadableItalian(targetKey),
-                variantSeed: nextVariantSeed
+                variantSeed: nextVariantSeed,
+                referenceDateKey: targetKey
             });
 
             try {
@@ -3343,7 +3476,7 @@
 
                 renderRecipeCard(proposal);
                 showAlert(
-                    `Scelto ${proposal.negozioNome} (${proposal.distanzaNegozioKm} km, ~${proposal.tempoViaggioMin} min) per "${proposal.titolo}" • Indice ${proposal.punteggioNegozio}.`,
+                    `Scelto ${proposal.negozioNome} (${proposal.distanzaNegozioKm} km, ~${proposal.tempoViaggioMin} min) per "${proposal.titolo}".`,
                     "success"
                 );
             } catch (saveErr) {
@@ -3398,15 +3531,13 @@
             const storeAddress = proposal.negozioIndirizzo || "";
             const distKm = proposal.distanzaNegozioKm ?? 1.5;
             const travelMin = proposal.tempoViaggioMin ?? computeTravelMinutes(distKm);
-            const scoreVal = proposal.punteggioNegozio ?? "—";
 
             document.getElementById("recipe-store-name").textContent = `${storeLabel} (solo questo negozio)`;
             document.getElementById("recipe-store-address").textContent = storeAddress;
             document.getElementById("recipe-store-travel").textContent = `${distKm} km • ~${travelMin} min andata`;
-            document.getElementById("recipe-store-score").textContent = `${scoreVal}`;
 
             document.getElementById("recipe-ingredients-heading").textContent =
-                `Ingredienti, Dosi Precise e Prezzi — Tutto da ${storeLabel}`;
+                `Ingredienti, Dosi Precise e Prezzi Stimati — Tutto da ${storeLabel}`;
 
             const ingredientsArr = Array.isArray(proposal.ingredientiList) && proposal.ingredientiList.length > 0
                 ? proposal.ingredientiList
@@ -3423,7 +3554,7 @@
             document.getElementById("recipe-details-note").textContent = proposal.note;
 
             const fitBadge = document.getElementById("recipe-fit-badge");
-            fitBadge.textContent = `Negozio unico: ${storeLabel} • ~${travelMin} min`;
+            fitBadge.textContent = `Market unico: ${storeLabel} • ~${travelMin} min`;
             fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
 
             const imgEl = document.getElementById("recipe-image");
@@ -3657,7 +3788,8 @@
                     mPlan.orarioConsigliato || mealDef.defaultTime,
                     formatDateReadableItalian(dateKey),
                     Math.abs(dateShift) + idx,
-                    chosenStore
+                    chosenStore,
+                    dateKey
                 );
                 dayMeals[mealDef.id] = proposal;
             });
@@ -3722,7 +3854,7 @@
                 statusBadge.textContent = "Giorno passato";
                 statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700";
             } else {
-                statusBadge.textContent = "Programma salvato • Negozio unico per pasto";
+                statusBadge.textContent = "Programma salvato • Market unico per pasto";
                 statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200";
             }
 
@@ -3771,13 +3903,20 @@
 
                         <div>
                             <h5 class="text-base font-bold text-slate-900">${escapeHtml(mealItem.titolo)}</h5>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-2 mb-1">Ingredienti &amp; Dosi (Stesso Negozio):</p>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-2 mb-1">Ingredienti &amp; Dosi (Stesso Market):</p>
                             <ul class="list-disc list-inside text-sm text-slate-700 space-y-0.5">
                                 ${ings.map(i => `<li>${escapeHtml(i)}</li>`).join("")}
                             </ul>
                         </div>
 
                         <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onclick="openStoreDirections(appState.userRecord.calendarioPasti['${dateKey}']?.pasti?.['${mealDef.id}'])"
+                                class="px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold transition cursor-pointer"
+                            >
+                                🧭 Indicazioni
+                            </button>
                             <button
                                 type="button"
                                 onclick="regenerateCalendarDayMeal('${dateKey}', '${mealDef.id}')"
@@ -3819,7 +3958,8 @@
                 excludedTitles: excludedList,
                 scheduledTimeOverride: prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime,
                 dateLabel: formatDateReadableItalian(dateKey),
-                variantSeed: seedVal
+                variantSeed: seedVal,
+                referenceDateKey: dateKey
             });
 
             const updatedDayPasti = { ...(dayEntry?.pasti || {}) };
@@ -3925,21 +4065,15 @@
                 : `${formatDateReadableItalian(appState.selectedCalendarDateKey || getTodayDateKey())} • `;
             document.getElementById("info-page-meal-tag").textContent = `${dayLabel}${recipe.pastoLabel}`;
             document.getElementById("info-page-title").textContent = recipe.titolo;
-            document.getElementById("info-page-meta").textContent = `Orario: ${recipe.orarioConsigliato || "—"} • ${recipe.calorie} kcal • Costo: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
+            document.getElementById("info-page-meta").textContent = `Orario: ${recipe.orarioConsigliato || "—"} • ${recipe.calorie} kcal • Costo stimato: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
 
             const storeName = recipe.negozioNome || "Supermercato locale";
             const storeAddr = recipe.negozioIndirizzo ? ` (${recipe.negozioIndirizzo})` : "";
             const distKm = recipe.distanzaNegozioKm ?? 1.5;
             const travelMin = recipe.tempoViaggioMin ?? computeTravelMinutes(distKm);
-            const tasteVal = recipe.gustoValutazione ?? 7.5;
-            const kcalDiff = recipe.distanzaKcal ?? Math.max(1, Math.abs((recipe.calorie || 400) - (recipe.targetCalorie || 400)));
-            const costEur = Number(recipe.stimaSpesaEur || 1.5).toFixed(2);
-            const scoreVal = recipe.punteggioNegozio ?? computeStoreSelectionIndex(tasteVal, distKm, recipe.calorie, recipe.targetCalorie, recipe.stimaSpesaEur).score;
 
             document.getElementById("info-page-store-travel").textContent =
-                `Negozio unico reale: ${storeName}${storeAddr} • Distanza da casa: ${distKm} km • Tempo di viaggio necessario: circa ${travelMin} minuti di tragitto.`;
-            document.getElementById("info-page-score-breakdown").textContent =
-                `Indice di scelta negozio: ${scoreVal} = Gusto (${tasteVal}/10 da questionario e pareri salvati) ÷ [Distanza (${distKm} km) × Δkcal (${kcalDiff} kcal) × Costo (€ ${costEur})]. Fonte ricetta: ${recipe.fonteApi ? "API Spoonacular" : "Fallback ultima spiaggia"}.`;
+                `Market unico reale: ${storeName}${storeAddr} • Distanza: ${distKm} km • Tempo di viaggio stimato: circa ${travelMin} minuti.`;
 
             const imgEl = document.getElementById("info-page-image");
             if (recipe.immagine && /^https?:\/\//i.test(recipe.immagine)) {
@@ -3988,7 +4122,7 @@
                     </div>
                 `).join("");
 
-            const initialChefMsg = `Assistente AI leggero pronto per "${recipe.titolo}" (negozio ${storeName}, ~${travelMin} min di viaggio). Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
+            const initialChefMsg = `Assistente AI leggero pronto per "${recipe.titolo}" (market ${storeName}, ~${travelMin} min di viaggio). Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
             appState.lastChefReply = initialChefMsg;
             document.getElementById("chef-ai-response-box").textContent = initialChefMsg;
 
@@ -4020,7 +4154,7 @@
             const benefitsSummary = buildFoodBenefitsForRecipe(currentSaved)
                 .cards.map(c => `${c.titolo}: ${c.descrizione}`)
                 .join(". ");
-            return `Negozio unico: ${storeName}, tempo di viaggio stimato ${travelMin} minuti. Ingredienti e dosi per ${currentSaved.titolo}: ${currentSaved.ingredienti}. Preparazione: ${stepsText}. Benefici: ${benefitsSummary}`;
+            return `Market unico: ${storeName}, tempo di viaggio stimato ${travelMin} minuti. Ingredienti e dosi per ${currentSaved.titolo}: ${currentSaved.ingredienti}. Preparazione: ${stepsText}. Benefici: ${benefitsSummary}`;
         }
 
         function speakTextAloud(textToRead) {
@@ -4076,26 +4210,26 @@
             const qLower = String(question || "").toLowerCase();
 
             if (/viagg|strad|distanz|arriv|km|minuti.*negoz|negoz.*minuti/i.test(qLower)) {
-                return `Per raggiungere ${storeName} da casa ci sono circa ${distKm} km e il tempo di viaggio necessario è stimato in circa ${travelMin} minuti. Tutti gli ingredienti di "${dishName}" si acquistano in quell'unico negozio.`;
+                return `Per raggiungere ${storeName} da casa ci sono circa ${distKm} km e il tempo di viaggio necessario è stimato in circa ${travelMin} minuti. Tutti gli ingredienti di "${dishName}" si acquistano in quell'unico market.`;
             }
             if (/benefic|propriet|vitamin|mineral|fa bene|salut|intestin|oss|cuor|energ/i.test(qLower)) {
                 const bText = benefitsCards.map(b => `${b.titolo} (${b.descrizione})`).join("; ");
                 return `I principali benefici di "${dishName}" riguardano: ${bText}.`;
             }
-            if (/prezz|cost|spes|euro|€|budget/i.test(qLower)) {
-                return `Il costo stimato per "${dishName}" da ${storeName} è € ${eurText} per ${kcalText} kcal, acquistando tutti gli ingredienti in un solo punto vendita.`;
+            if (/prezz|cost|spes|euro|€|budget|giornalin|volantin/i.test(qLower)) {
+                return `Il costo stimato per "${dishName}" da ${storeName} è € ${eurText} per ${kcalText} kcal (stima basata sull'insegna e sul budget del pasto, senza lettura di un giornalino esterno).`;
             }
             if (/tempo|quanto ci vuole|cottura|prepar/i.test(qLower)) {
                 return `Per preparare "${dishName}" servono circa ${prepMins} minuti di cucina, oltre a circa ${travelMin} minuti di viaggio per ${storeName}.`;
             }
             if (/ingredient|dos|gramm|quantit|cosa serve|lista/i.test(qLower)) {
-                return `Ingredienti e dosi per "${dishName}" (tutti da ${storeName}): ${ingredientsText} (totale: € ${eurText}).`;
+                return `Ingredienti e dosi per "${dishName}" (tutti da ${storeName}): ${ingredientsText} (totale stimato: € ${eurText}).`;
             }
             if (/come|passagg|proced|consigl|segreto|fiamma|forno|padella/i.test(qLower)) {
                 return `Come preparare "${dishName}" in ${prepMins} minuti: ${stepsArr[0]} Poi ${stepsArr[stepsArr.length - 1]}.`;
             }
 
-            return `Per "${dishName}" da ${storeName} (${distKm} km, ~${travelMin} min di viaggio): ${ingredientsText}, preparazione in ${prepMins} min, ${kcalText} kcal e € ${eurText}.`;
+            return `Per "${dishName}" da ${storeName} (${distKm} km, ~${travelMin} min di viaggio): ${ingredientsText}, preparazione in ${prepMins} min, ${kcalText} kcal e costo stimato € ${eurText}.`;
         }
 
         function askChefAssistant() {
