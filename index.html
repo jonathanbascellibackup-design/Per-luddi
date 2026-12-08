@@ -379,6 +379,14 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
+                                id="btn-open-food-search"
+                                onclick="openFoodSearchPage()"
+                                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+                            >
+                                🔍 Cerca Ricetta
+                            </button>
+                            <button
+                                type="button"
                                 id="btn-locate-stores"
                                 onclick="locateUserAndDiscoverRealStores(true)"
                                 class="px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-900 border border-sky-300 text-xs font-bold transition cursor-pointer"
@@ -722,6 +730,141 @@
 
             </section>
 
+            <!-- NUOVA PAGINA: CERCA RICETTA PER NOME DI CIBO CON PUNTEGGIO DIETA 1-10 -->
+            <section id="view-food-search" class="hidden space-y-5 fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <button
+                        type="button"
+                        id="btn-back-from-food-search"
+                        onclick="closeFoodSearchPage()"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-emerald-100 text-slate-900 hover:text-emerald-900 border border-slate-300 font-bold text-sm transition cursor-pointer"
+                    >
+                        <span class="text-lg leading-none">←</span>
+                        <span>Torna al Calendario</span>
+                    </button>
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                        Cerca Ricetta • Valutazione Dieta 1–10
+                    </span>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Cerca una ricetta per nome di cibo</h2>
+                    <p class="text-sm text-slate-600">
+                        Scrivi il nome di un alimento o piatto (es. <strong>salmone</strong>, <strong>pollo</strong>, <strong>riso</strong>, <strong>lenticchie</strong>, <strong>yogurt</strong>, <strong>uova</strong>): ti mostriamo la ricetta migliore con un punteggio <strong>da 1 a 10</strong> per la tua dieta attuale.
+                    </p>
+                </div>
+
+                <form onsubmit="handleFoodNameSearchSubmit(event)" class="bg-amber-50/50 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <label for="input-food-search-name" class="block text-sm font-bold text-slate-800">
+                        Nome del cibo o ingrediente
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                            type="text"
+                            id="input-food-search-name"
+                            required
+                            placeholder="Es. salmone, petto di pollo, riso, lenticchie, yogurt..."
+                            class="flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm sm:text-base font-medium text-slate-900"
+                        >
+                        <button
+                            type="submit"
+                            id="btn-submit-food-search"
+                            class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-sm transition cursor-pointer shrink-0"
+                        >
+                            🔍 Cerca ricetta
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Indicatore caricamento ricerca cibo -->
+                <div id="food-search-loading-box" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex items-center justify-center gap-3 text-emerald-800 text-sm font-semibold">
+                    <svg class="w-5 h-5 animate-spin text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span id="food-search-loading-text">Valutazione ricette e calcolo punteggio dieta (1–10) in corso...</span>
+                </div>
+
+                <!-- Risultato migliore (punteggio dieta 1-10 più alto) -->
+                <div id="food-search-result-card" class="hidden bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/40 border border-emerald-200 rounded-3xl p-4 sm:p-6 space-y-5 shadow-sm fade-in">
+                    <div class="flex flex-col sm:flex-row items-start justify-between gap-4 border-b border-emerald-100 pb-4">
+                        <div class="space-y-1.5 flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="food-search-diet-score-badge" class="inline-block text-sm font-extrabold px-3.5 py-1 rounded-full bg-emerald-700 text-white shadow-xs">
+                                    ★ Dieta: — / 10
+                                </span>
+                                <span id="food-search-candidates-note" class="text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full"></span>
+                            </div>
+                            <h3 id="food-search-recipe-title" class="text-xl sm:text-2xl font-bold text-slate-900 pt-1"></h3>
+                            <p id="food-search-recipe-meta" class="text-xs sm:text-sm font-semibold text-emerald-800"></p>
+                        </div>
+                        <img
+                            id="food-search-recipe-image"
+                            src=""
+                            alt="Immagine ricetta"
+                            onerror="this.classList.add('hidden')"
+                            class="hidden w-full sm:w-32 h-28 object-cover rounded-2xl border border-emerald-200 shrink-0"
+                        >
+                    </div>
+
+                    <!-- Motivazione punteggio 1-10 -->
+                    <div id="food-search-score-reason" class="bg-white border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
+
+                    <!-- Market reale unico -->
+                    <div class="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Market Reale Unico per Tutti gli Ingredienti</p>
+                            <p id="food-search-store-info" class="text-sm font-bold text-slate-900"></p>
+                            <p id="food-search-store-travel" class="text-xs font-semibold text-sky-800"></p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="openStoreDirections(appState.lastFoodSearchRecipe)"
+                            class="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0"
+                        >
+                            🧭 Indicazioni
+                        </button>
+                    </div>
+
+                    <!-- Ingredienti, dosi e prezzi -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-2.5">
+                        <h4 class="text-sm font-extrabold uppercase tracking-wider text-emerald-900">Ingredienti, Dosi Precise e Prezzi Stimati</h4>
+                        <ul id="food-search-ingredients-list" class="space-y-1.5 text-sm font-medium text-slate-800 list-disc list-inside"></ul>
+                    </div>
+
+                    <!-- Preparazione -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-2.5">
+                        <h4 class="text-sm font-extrabold uppercase tracking-wider text-emerald-900">Preparazione</h4>
+                        <ol id="food-search-steps-list" class="space-y-2 text-sm text-slate-800 leading-relaxed list-decimal list-inside"></ol>
+                    </div>
+
+                    <!-- Proprietà e benefici -->
+                    <div class="bg-teal-50/70 rounded-2xl border border-teal-200 p-4 sm:p-5 space-y-3">
+                        <h4 class="text-sm font-extrabold uppercase tracking-wider text-teal-950">Proprietà e Benefici per la Dieta</h4>
+                        <p id="food-search-benefits-intro" class="text-xs sm:text-sm text-teal-950 font-medium"></p>
+                        <div id="food-search-benefits-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+
+                    <!-- Azione rapida: apri scheda completa con assistente vocale AI o salva nel pasto selezionato -->
+                    <div class="pt-2 border-t border-emerald-200/70 flex flex-wrap items-center justify-end gap-3">
+                        <button
+                            type="button"
+                            onclick="applySearchedFoodRecipeToSelectedMeal()"
+                            class="px-4 py-3 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-bold transition cursor-pointer"
+                        >
+                            ✓ Imposta per il pasto selezionato
+                        </button>
+                        <button
+                            type="button"
+                            onclick="openSearchedFoodRecipeInInfoPage()"
+                            class="px-5 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+                        >
+                            Apri Info &amp; Assistente AI Vocale →
+                        </button>
+                    </div>
+                </div>
+            </section>
+
             <!-- SCHERMATA DEDICATA INFO RICETTA -->
             <section id="view-recipe-info" class="hidden space-y-5 fade-in">
                 <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
@@ -910,6 +1053,7 @@
             { prodotto: "Riso basmati o integrale", prezzoEur: 0.65, baseGrams: 90, unit: "g", keys: ["riso", "basmati", "cereali"] },
             { prodotto: "Pasta di semola", prezzoEur: 0.45, baseGrams: 95, unit: "g", keys: ["pasta", "semola"] },
             { prodotto: "Petto di pollo", prezzoEur: 2.15, baseGrams: 160, unit: "g", keys: ["pollo", "carne", "bianca"] },
+            { prodotto: "Salmone fresco o filetti", prezzoEur: 2.95, baseGrams: 165, unit: "g", keys: ["salmone", "pesce", "omega"] },
             { prodotto: "Filetto di merluzzo o orata", prezzoEur: 2.65, baseGrams: 180, unit: "g", keys: ["pesce", "merluzzo", "orata", "tonno"] },
             { prodotto: "Tonno naturale sgocciolato", prezzoEur: 1.45, baseGrams: 112, unit: "g", keys: ["tonno", "pesce"] },
             { prodotto: "Ceci o lenticchie precotti", prezzoEur: 0.65, baseGrams: 140, unit: "g", keys: ["legumi", "ceci", "lenticchie", "fagioli"] },
@@ -1260,6 +1404,128 @@
             }
         ];
 
+        const FOOD_CATALOG_RECIPES = [
+            {
+                id: "cat_salmone_zucchine",
+                keys: ["salmone", "salmon", "pesce", "omega"],
+                keywords: ["pesce"],
+                titolo: "Salmone al forno con zucchine e patate",
+                mealId: "cena",
+                prepMinutes: 22,
+                baseCalories: 540,
+                ingredientItems: [
+                    { nome: "Salmone fresco o filetti", quantita: "165 g", prezzoEur: 2.95 },
+                    { nome: "Zucchine fresche", quantita: "170 g", prezzoEur: 0.70 },
+                    { nome: "Patate", quantita: "140 g", prezzoEur: 0.55 },
+                    { nome: "Olio extravergine d'oliva", quantita: "10 g", prezzoEur: 0.30 }
+                ],
+                steps: [
+                    "Affetta sottilmente 140 g di patate e 170 g di zucchine e disponile su carta forno con 10 g di olio extravergine.",
+                    "Adagia 165 g di filetti di salmone, condisci con erbe aromatiche e un pizzico di sale.",
+                    "Cuoci in forno a 180 °C per circa 18–20 minuti finché il salmone è tenero e dorato."
+                ]
+            },
+            {
+                id: "cat_salmone_riso",
+                keys: ["salmone", "salmon", "riso", "pesce"],
+                keywords: ["pesce", "pasta_riso"],
+                titolo: "Riso basmati con salmone e pomodorini",
+                mealId: "pranzo",
+                prepMinutes: 18,
+                baseCalories: 560,
+                ingredientItems: [
+                    { nome: "Riso basmati o integrale", quantita: "85 g", prezzoEur: 0.65 },
+                    { nome: "Salmone fresco o filetti", quantita: "150 g", prezzoEur: 2.75 },
+                    { nome: "Pomodorini ciliegino", quantita: "150 g", prezzoEur: 0.70 },
+                    { nome: "Olio extravergine d'oliva", quantita: "10 g", prezzoEur: 0.30 }
+                ],
+                steps: [
+                    "Lessa 85 g di riso in acqua salata e scolalo al dente.",
+                    "In padella con 10 g di olio scottata 150 g di salmone a cubetti insieme a 150 g di pomodorini per 6–7 minuti.",
+                    "Unisci il riso, mescola delicatamente per amalgamare i sapori e servi caldo."
+                ]
+            },
+            {
+                id: "cat_pollo_verdure",
+                keys: ["pollo", "chicken", "carne", "bianca"],
+                keywords: ["carne_bianca", "verdure"],
+                titolo: "Petto di pollo alla piastra con insalata e pane",
+                mealId: "cena",
+                prepMinutes: 16,
+                baseCalories: 490,
+                ingredientItems: [
+                    { nome: "Petto di pollo", quantita: "165 g", prezzoEur: 2.15 },
+                    { nome: "Insalata mista", quantita: "120 g", prezzoEur: 0.55 },
+                    { nome: "Pane integrale a fette", quantita: "50 g", prezzoEur: 0.45 },
+                    { nome: "Olio extravergine d'oliva", quantita: "10 g", prezzoEur: 0.30 }
+                ],
+                steps: [
+                    "Scalda bene una piastra e cuoci 165 g di petto di pollo circa 4–5 minuti per lato fino a cottura completa.",
+                    "Prepara 120 g di insalata mista condita con 10 g di olio extravergine.",
+                    "Servi il pollo a fette con l'insalata e 50 g di pane integrale."
+                ]
+            },
+            {
+                id: "cat_lenticchie_riso",
+                keys: ["lenticchie", "ceci", "legumi", "fagioli"],
+                keywords: ["legumi", "pasta_riso"],
+                titolo: "Riso integrale con lenticchie e pomodorini",
+                mealId: "pranzo",
+                prepMinutes: 20,
+                baseCalories: 550,
+                ingredientItems: [
+                    { nome: "Riso basmati o integrale", quantita: "85 g", prezzoEur: 0.65 },
+                    { nome: "Ceci o lenticchie precotti", quantita: "150 g", prezzoEur: 0.65 },
+                    { nome: "Pomodorini ciliegino", quantita: "150 g", prezzoEur: 0.70 },
+                    { nome: "Olio extravergine d'oliva", quantita: "10 g", prezzoEur: 0.30 }
+                ],
+                steps: [
+                    "Cuoci 85 g di riso in acqua salata e scolalo.",
+                    "Scalda in padella 150 g di legumi sgocciolati con 150 g di pomodorini e 10 g di olio per 6 minuti.",
+                    "Unisci il riso, mescola sul fuoco per 2 minuti e servi."
+                ]
+            },
+            {
+                id: "cat_yogurt_frutta",
+                keys: ["yogurt", "avena", "fiocchi", "latticini", "frutta"],
+                keywords: ["latticini", "frutta"],
+                titolo: "Yogurt naturale con fiocchi d'avena e mele",
+                mealId: "colazione",
+                prepMinutes: 5,
+                baseCalories: 350,
+                ingredientItems: [
+                    { nome: "Yogurt bianco naturale", quantita: "170 g", prezzoEur: 0.65 },
+                    { nome: "Fiocchi d'avena", quantita: "45 g", prezzoEur: 0.45 },
+                    { nome: "Mele fresche", quantita: "130 g", prezzoEur: 0.55 }
+                ],
+                steps: [
+                    "Versa 170 g di yogurt bianco naturale in una ciotola.",
+                    "Unisci 45 g di fiocchi d'avena e 130 g di mele a pezzetti.",
+                    "Mescola e gusta subito."
+                ]
+            },
+            {
+                id: "cat_uova_zucchine",
+                keys: ["uova", "uovo", "frittata", "zucchine"],
+                keywords: ["uova", "verdure"],
+                titolo: "Frittata alle zucchine con pomodorini",
+                mealId: "cena",
+                prepMinutes: 18,
+                baseCalories: 460,
+                ingredientItems: [
+                    { nome: "Uova fresche", quantita: "120 g (2 pz)", prezzoEur: 0.95 },
+                    { nome: "Zucchine fresche", quantita: "180 g", prezzoEur: 0.70 },
+                    { nome: "Pomodorini ciliegino", quantita: "120 g", prezzoEur: 0.65 },
+                    { nome: "Olio extravergine d'oliva", quantita: "10 g", prezzoEur: 0.30 }
+                ],
+                steps: [
+                    "Taglia 180 g di zucchine a rondelle sottili e rosolale in padella con 10 g di olio per 5 minuti.",
+                    "Sbatti 120 g di uova con sale e versale sulle zucchine insieme a 120 g di pomodorini.",
+                    "Cuoci a fuoco dolce con coperchio per 8–10 minuti e servi."
+                ]
+            }
+        ];
+
         const nowInit = new Date();
         const initTodayKey = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, "0")}-${String(nowInit.getDate()).padStart(2, "0")}`;
 
@@ -1288,6 +1554,7 @@
             maxStoreDistanceKm: 8,
             discoveredRealStores: [],
             lastStoreSearchSource: "",
+            lastFoodSearchRecipe: null,
             lastChefReply: "Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.",
             userRecord: {
                 nickname: "",
@@ -1560,21 +1827,18 @@
         }
 
         async function discoverRealStoresMultiSource(lat, lon, maxKm, cityHint = "") {
-            // 1. Prima interrogazione rapida su Nominatim
             const nominatimStores = await searchStoresViaNominatim(lat, lon, maxKm, cityHint);
             if (nominatimStores.length > 0) {
                 writeCachedStoresAround(lat, lon, nominatimStores);
                 return { stores: nominatimStores, source: "Nominatim" };
             }
 
-            // 2. Fallback sui mirror Overpass
             const overpassStores = await searchStoresViaOverpassMirrors(lat, lon, maxKm);
             if (overpassStores.length > 0) {
                 writeCachedStoresAround(lat, lon, overpassStores);
                 return { stores: overpassStores, source: "Overpass" };
             }
 
-            // 3. Fallback su cache locale salvata per questa zona
             const cachedStores = readCachedStoresAround(lat, lon, maxKm);
             if (cachedStores.length > 0) {
                 return { stores: cachedStores, source: "Cache locale" };
@@ -2059,6 +2323,7 @@
                 "view-step-3",
                 "view-step-4",
                 "view-dashboard",
+                "view-food-search",
                 "view-recipe-info"
             ];
             allSections.forEach(id => {
@@ -2276,6 +2541,7 @@
             appState.excludedTitlesByMeal = {};
             appState.discoveredRealStores = [];
             appState.lastStoreSearchSource = "";
+            appState.lastFoodSearchRecipe = null;
             appState.userLocation = {
                 lat: null,
                 lon: null,
@@ -2302,6 +2568,7 @@
             document.getElementById("user-controls").classList.remove("flex");
             document.getElementById("recipe-result-card").classList.add("hidden");
             document.getElementById("calendar-day-menu-panel").classList.add("hidden");
+            document.getElementById("food-search-result-card").classList.add("hidden");
             hideAlert();
             showSection("view-login");
         }
@@ -2990,14 +3257,14 @@
             const { positiveNotes, negativeNotes } = getAllSavedOpinionsText();
 
             let taste = 6.0;
-            const candCorpus = `${candidate?.italianFood || ""} ${candidate?.query || ""} ${(candidate?.ingredientItems || []).map(i => i.nome).join(" ")}`.toLowerCase();
+            const candCorpus = `${candidate?.italianFood || candidate?.titolo || ""} ${candidate?.query || ""} ${(candidate?.ingredientItems || []).map(i => i.nome).join(" ")}`.toLowerCase();
 
             (candidate?.keywords || []).forEach(kw => {
                 if (likedLabels.some(lbl => lbl.includes(kw))) taste += 1.0;
                 if (constraints.positiveKeywords.some(pk => pk.includes(kw) || kw.includes(pk))) taste += 0.6;
             });
 
-            const saved = getSavedRatingForTitle(candidate?.italianFood || "");
+            const saved = getSavedRatingForTitle(candidate?.italianFood || candidate?.titolo || "");
             if (saved && Number(saved.voto) >= 1 && Number(saved.voto) <= 5) {
                 taste = (taste * 0.45) + ((Number(saved.voto) * 2) * 0.55);
             }
@@ -3012,6 +3279,90 @@
             });
 
             return Number(Math.min(10, Math.max(1, taste)).toFixed(1));
+        }
+
+        function computeDietFitScoreOneToTen({
+            title = "",
+            ingredientsText = "",
+            keywords = [],
+            calories = 450,
+            targetCalories = 500,
+            costEur = 2.0,
+            budgetEur = 3.5,
+            record = appState.userRecord
+        }) {
+            const constraints = parseInterviewConstraints(record?.intervistaAI || []);
+            const likedFoods = Array.isArray(record?.cibi) ? record.cibi : [];
+            const corpus = `${title} ${ingredientsText} ${(keywords || []).join(" ")}`.toLowerCase();
+
+            let score = 6.5;
+            const reasons = [];
+
+            // 1. Coerenza con i cibi scelti nel profilo
+            const matchesLikedFood = likedFoods.some(f => {
+                const fWords = `${f.nome || ""} ${f.id || ""}`.toLowerCase().split(/[_\s]+/).filter(w => w.length >= 3);
+                return fWords.some(w => corpus.includes(w)) || (keywords || []).some(k => String(f.id || "").includes(k) || String(f.nome || "").toLowerCase().includes(k));
+            });
+            if (matchesLikedFood) {
+                score += 1.5;
+                reasons.push("in linea con i cibi scelti nel tuo profilo");
+            }
+
+            // 2. Coerenza con parole chiave dell'intervista
+            if (constraints.positiveKeywords.some(pk => corpus.includes(pk))) {
+                score += 0.8;
+                reasons.push("coerente con le tue abitudini nell'intervista");
+            }
+
+            // 3. Penalità se tocca cibi esclusi nell'intervista o valutati male
+            const hitsExclusion = constraints.exclusions.some(ex => ex.length >= 3 && corpus.includes(ex));
+            if (hitsExclusion) {
+                score -= 3.5;
+                reasons.push("contiene un alimento citato tra le esclusioni");
+            }
+
+            const savedRating = getSavedRatingForTitle(title);
+            if (savedRating && Number(savedRating.voto) > 0) {
+                const v = Number(savedRating.voto);
+                if (v >= 4) {
+                    score += 1.2;
+                    reasons.push(`già apprezzata con ★ ${v}/5`);
+                } else if (v <= 2) {
+                    score -= 2.5;
+                    reasons.push(`valutata ★ ${v}/5 in precedenza`);
+                }
+            }
+
+            // 4. Vicinanza al target calorico del pasto
+            if (Number(targetCalories) > 0 && Number(calories) > 0) {
+                const ratioDiff = Math.abs(Number(calories) - Number(targetCalories)) / Number(targetCalories);
+                if (ratioDiff <= 0.15) {
+                    score += 1.0;
+                    reasons.push("calorie ben allineate al target del pasto");
+                } else if (ratioDiff > 0.45) {
+                    score -= 1.0;
+                }
+            }
+
+            // 5. Rispetto del budget previsto per il pasto
+            if (Number(budgetEur) > 0 && Number(costEur) > 0) {
+                if (Number(costEur) <= Number(budgetEur)) {
+                    score += 0.7;
+                    reasons.push("costo entro il budget del pasto");
+                } else {
+                    score -= 0.8;
+                }
+            }
+
+            const finalScore = Number(Math.min(10, Math.max(1, score)).toFixed(1));
+            const reasonText = reasons.length > 0
+                ? `Punteggio dieta ${finalScore}/10: ${reasons.join(", ")}.`
+                : `Punteggio dieta ${finalScore}/10 calcolato su calorie, budget del pasto e preferenze del tuo profilo.`;
+
+            return {
+                score: finalScore,
+                reason: reasonText
+            };
         }
 
         function computeStoreSelectionIndex(tasteOneToTen, distanceKm, calories, targetCalories, mealCostEur) {
@@ -3459,7 +3810,317 @@
         }
 
         // =====================================================================
-        // 8. DASHBOARD GIORNO PER GIORNO, RIGENERA DISTRUTTIVO E VALUTAZIONI
+        // 8. PAGINA DEDICATA "CERCA RICETTA" PER NOME DI CIBO (PUNTEGGIO 1-10)
+        // =====================================================================
+        async function openFoodSearchPage() {
+            hideAlert();
+            if (!appState.userLocation.detected) {
+                await locateUserAndDiscoverRealStores(false);
+            }
+            showSection("view-food-search");
+            const inputEl = document.getElementById("input-food-search-name");
+            if (inputEl) inputEl.focus();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function closeFoodSearchPage() {
+            hideAlert();
+            showSection("view-dashboard");
+            renderDashboard();
+            if (appState.selectedCalendarDateKey && appState.calendarVisible) {
+                renderCalendarDayMenuPanel(appState.selectedCalendarDateKey);
+            }
+        }
+
+        function buildCandidateFromCatalogEntry(entry, targetCalories, mealBudgetLimit, store, queryTerm) {
+            const mealDef = MEAL_CONFIGS.find(m => m.id === entry.mealId) || MEAL_CONFIGS[1];
+            const baseCal = Number(entry.baseCalories) > 0 ? Number(entry.baseCalories) : targetCalories;
+            const portionFactor = Math.min(1.5, Math.max(0.65, targetCalories / baseCal));
+            const calories = Math.round(baseCal * portionFactor);
+            const costCalc = computeRecipeCostForSingleStore(store, entry.ingredientItems, portionFactor, mealBudgetLimit);
+            const ingPlain = costCalc.dettaglioIngredienti.map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`).join(", ");
+
+            const dietEval = computeDietFitScoreOneToTen({
+                title: entry.titolo,
+                ingredientsText: ingPlain,
+                keywords: entry.keywords || [],
+                calories,
+                targetCalories,
+                costEur: costCalc.totaleEur,
+                budgetEur: mealBudgetLimit,
+                record: appState.userRecord
+            });
+
+            return {
+                pastoId: mealDef.id,
+                pastoLabel: mealDef.label,
+                orarioConsigliato: mealDef.defaultTime,
+                titolo: entry.titolo,
+                immagine: "",
+                calorie: calories,
+                targetCalorie: targetCalories,
+                stimaSpesaEur: costCalc.totaleEur,
+                budgetPrevistoEur: mealBudgetLimit,
+                tempoPreparazioneMin: entry.prepMinutes || mealDef.defaultPrepMinutes,
+                negozioId: store.id,
+                negozioNome: store.nome,
+                negozioIndirizzo: store.indirizzo || "",
+                negozioLat: Number.isFinite(Number(store.lat)) ? Number(store.lat) : null,
+                negozioLon: Number.isFinite(Number(store.lon)) ? Number(store.lon) : null,
+                distanzaNegozioKm: store.distanzaKm,
+                tempoViaggioMin: store.tempoViaggioMin,
+                punteggioDieta: dietEval.score,
+                motivazioneDieta: dietEval.reason,
+                queryCibo: queryTerm,
+                ingredientiDettaglio: costCalc.dettaglioIngredienti,
+                ingredientiList: costCalc.dettaglioIngredienti.map(formatIngredientLineWithDose),
+                ingredienti: ingPlain,
+                preparazionePassi: entry.steps,
+                fonteApi: false,
+                note: `Ricerca per cibo "${queryTerm}" • Valutazione dieta ${dietEval.score}/10 • Market unico: ${store.nome} (${store.distanzaKm} km, ~${store.tempoViaggioMin} min).`,
+                aggiornatoIl: new Date().toISOString()
+            };
+        }
+
+        async function handleFoodNameSearchSubmit(event) {
+            event.preventDefault();
+            hideAlert();
+
+            const inputEl = document.getElementById("input-food-search-name");
+            const queryTerm = String(inputEl?.value || "").trim();
+            if (!queryTerm) {
+                showAlert("Scrivi il nome di un cibo o piatto da cercare.", "error");
+                return;
+            }
+
+            if (!appState.userLocation.detected) {
+                await locateUserAndDiscoverRealStores(false);
+            }
+
+            const targetKey = appState.selectedCalendarDateKey || getTodayDateKey();
+            const plan = computePlanForSpecificDate(appState.userRecord, targetKey);
+            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
+            const targetCalories = Number(activeMealPlan.calorieTarget) || 500;
+            const mealBudgetLimit = Number(activeMealPlan.budgetPrevisto) || 3.50;
+            const nearbyStores = getActiveCandidateStores();
+            const bestStore = nearbyStores[0];
+            const constraints = parseInterviewConstraints(appState.userRecord.intervistaAI);
+
+            const loadBox = document.getElementById("food-search-loading-box");
+            const loadText = document.getElementById("food-search-loading-text");
+            loadBox.classList.remove("hidden");
+            loadText.textContent = `Ricerca ricette per "${queryTerm}" e calcolo punteggio dieta (1–10)...`;
+            setButtonLoading("btn-submit-food-search", true, "Cerco...");
+
+            const candidatesPool = [];
+
+            // 1. Ricerca su API esterna (se disponibile)
+            try {
+                const params = new URLSearchParams({
+                    apiKey: RECIPE_API_KEY,
+                    query: queryTerm,
+                    addRecipeInformation: "true",
+                    addRecipeNutrition: "true",
+                    number: "5"
+                });
+                const res = await fetchWithTimeout(`${RECIPE_API_BASE}?${params.toString()}`, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" }
+                }, 4200);
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const apiResults = Array.isArray(data?.results) ? data.results : [];
+                    apiResults.forEach(item => {
+                        const title = String(item?.title || "").trim();
+                        if (!title) return;
+                        if (recipeViolatesExclusions(item, constraints.exclusions)) return;
+
+                        const rawIngs = Array.isArray(item.nutrition?.ingredients) && item.nutrition.ingredients.length > 0
+                            ? item.nutrition.ingredients.slice(0, 5).map(i => ({
+                                nome: String(i.name || "").trim(),
+                                quantita: Number(i.amount) > 0 ? `${Number(Number(i.amount).toFixed(1))} ${String(i.unit || "g").trim()}` : ""
+                            })).filter(x => x.nome)
+                            : [{ nome: queryTerm, quantita: "160 g" }];
+
+                        const rawKcal = extractRecipeCalories(item) || targetCalories;
+                        const calibrated = calibratePortionNearTarget(rawKcal, targetCalories, title) || {
+                            calibratedCalories: Math.min(900, Math.max(120, Math.round(rawKcal))),
+                            portionFactor: 1
+                        };
+                        const costCalc = computeRecipeCostForSingleStore(bestStore, rawIngs, calibrated.portionFactor, mealBudgetLimit);
+                        const ingPlain = costCalc.dettaglioIngredienti.map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`).join(", ");
+
+                        const dietEval = computeDietFitScoreOneToTen({
+                            title,
+                            ingredientsText: ingPlain,
+                            keywords: [queryTerm.toLowerCase()],
+                            calories: calibrated.calibratedCalories,
+                            targetCalories,
+                            costEur: costCalc.totaleEur,
+                            budgetEur: mealBudgetLimit,
+                            record: appState.userRecord
+                        });
+
+                        candidatesPool.push({
+                            pastoId: appState.selectedMealId,
+                            pastoLabel: activeMealPlan.label || "Pasto",
+                            orarioConsigliato: activeMealPlan.orarioConsigliato || "13:00",
+                            titolo: title,
+                            immagine: typeof item.image === "string" ? item.image : "",
+                            calorie: calibrated.calibratedCalories,
+                            targetCalorie,
+                            stimaSpesaEur: costCalc.totaleEur,
+                            budgetPrevistoEur: mealBudgetLimit,
+                            tempoPreparazioneMin: Number(item.readyInMinutes) > 0 ? Number(item.readyInMinutes) : 20,
+                            negozioId: bestStore.id,
+                            negozioNome: bestStore.nome,
+                            negozioIndirizzo: bestStore.indirizzo || "",
+                            negozioLat: Number.isFinite(Number(bestStore.lat)) ? Number(bestStore.lat) : null,
+                            negozioLon: Number.isFinite(Number(bestStore.lon)) ? Number(bestStore.lon) : null,
+                            distanzaNegozioKm: bestStore.distanzaKm,
+                            tempoViaggioMin: bestStore.tempoViaggioMin,
+                            punteggioDieta: dietEval.score,
+                            motivazioneDieta: dietEval.reason,
+                            queryCibo: queryTerm,
+                            ingredientiDettaglio: costCalc.dettaglioIngredienti,
+                            ingredientiList: costCalc.dettaglioIngredienti.map(formatIngredientLineWithDose),
+                            ingredienti: ingPlain,
+                            preparazionePassi: extractApiSteps(item, [
+                                `Prepara gli ingredienti principali per ${title}.`,
+                                "Cuoci in modo equilibrato controllando i tempi.",
+                                "Impiatta e servi la porzione."
+                            ]),
+                            fonteApi: true,
+                            note: `Ricerca per cibo "${queryTerm}" (API) • Valutazione dieta ${dietEval.score}/10 • Market unico: ${bestStore.nome} (${bestStore.distanzaKm} km, ~${bestStore.tempoViaggioMin} min).`,
+                            aggiornatoIl: new Date().toISOString()
+                        });
+                    });
+                }
+            } catch (_e) {
+                // Prosegue con catalogo locale
+            }
+
+            // 2. Ricerca nel catalogo locale per parola chiave / cibo
+            const qLower = queryTerm.toLowerCase();
+            const matchingCatalog = FOOD_CATALOG_RECIPES.filter(entry =>
+                entry.keys.some(k => qLower.includes(k) || k.includes(qLower)) ||
+                entry.titolo.toLowerCase().includes(qLower)
+            );
+
+            const catalogToUse = matchingCatalog.length > 0 ? matchingCatalog : [FOOD_CATALOG_RECIPES[2]];
+            catalogToUse.forEach(entry => {
+                candidatesPool.push(buildCandidateFromCatalogEntry(entry, targetCalories, mealBudgetLimit, bestStore, queryTerm));
+            });
+
+            // Ordina per punteggio dieta da 1 a 10 decrescente e mostra il migliore
+            candidatesPool.sort((a, b) => Number(b.punteggioDieta || 0) - Number(a.punteggioDieta || 0));
+            const winner = candidatesPool[0];
+            appState.lastFoodSearchRecipe = winner;
+
+            loadBox.classList.add("hidden");
+            setButtonLoading("btn-submit-food-search", false);
+
+            renderFoodSearchWinnerCard(winner, candidatesPool.length);
+            showAlert(`Trovate ${candidatesPool.length} opzioni per "${queryTerm}": mostrata quella con punteggio dieta più alto (${winner.punteggioDieta}/10).`, "success");
+        }
+
+        function renderFoodSearchWinnerCard(recipe, totalCandidatesCount = 1) {
+            const card = document.getElementById("food-search-result-card");
+            if (!recipe || !card) return;
+
+            card.classList.remove("hidden");
+            document.getElementById("food-search-diet-score-badge").textContent = `★ Valutazione Dieta: ${recipe.punteggioDieta} / 10`;
+            document.getElementById("food-search-candidates-note").textContent =
+                totalCandidatesCount > 1
+                    ? `Migliore tra ${totalCandidatesCount} ricette trovate`
+                    : "Ricetta selezionata per la tua dieta";
+
+            document.getElementById("food-search-recipe-title").textContent = recipe.titolo;
+            document.getElementById("food-search-recipe-meta").textContent =
+                `${recipe.calorie} kcal (target ${recipe.targetCalorie} kcal) • Stima spesa: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
+
+            document.getElementById("food-search-score-reason").textContent = recipe.motivazioneDieta || "";
+
+            const distKm = recipe.distanzaNegozioKm ?? 1.5;
+            const travelMin = recipe.tempoViaggioMin ?? computeTravelMinutes(distKm);
+            document.getElementById("food-search-store-info").textContent =
+                `${recipe.negozioNome || "Supermercato locale"}${recipe.negozioIndirizzo ? ` — ${recipe.negozioIndirizzo}` : ""}`;
+            document.getElementById("food-search-store-travel").textContent =
+                `Distanza: ${distKm} km • Tempo di viaggio stimato: circa ${travelMin} min`;
+
+            const imgEl = document.getElementById("food-search-recipe-image");
+            if (recipe.immagine && /^https?:\/\//i.test(recipe.immagine)) {
+                imgEl.src = recipe.immagine;
+                imgEl.classList.remove("hidden");
+            } else {
+                imgEl.classList.add("hidden");
+            }
+
+            const ingsArr = Array.isArray(recipe.ingredientiList) && recipe.ingredientiList.length > 0
+                ? recipe.ingredientiList
+                : String(recipe.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
+            document.getElementById("food-search-ingredients-list").innerHTML = ingsArr
+                .map(i => `<li>${escapeHtml(i)}</li>`)
+                .join("");
+
+            const stepsArr = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
+                ? recipe.preparazionePassi
+                : ["Prepara gli ingredienti, cuoci con attenzione e servi."];
+            document.getElementById("food-search-steps-list").innerHTML = stepsArr
+                .map(s => `<li>${escapeHtml(s)}</li>`)
+                .join("");
+
+            const benefits = buildFoodBenefitsForRecipe(recipe);
+            document.getElementById("food-search-benefits-intro").textContent = benefits.intro;
+            document.getElementById("food-search-benefits-grid").innerHTML = benefits.cards
+                .map(b => `
+                    <div class="bg-white border border-teal-200 rounded-2xl p-3 space-y-1">
+                        <p class="text-xs font-extrabold uppercase text-teal-800">${escapeHtml(b.titolo)}</p>
+                        <p class="text-xs sm:text-sm text-slate-700">${escapeHtml(b.descrizione)}</p>
+                    </div>
+                `).join("");
+        }
+
+        async function applySearchedFoodRecipeToSelectedMeal() {
+            const recipe = appState.lastFoodSearchRecipe;
+            if (!recipe || !appState.nicknameKey) return;
+
+            const updatedPastiScelti = {
+                ...(appState.userRecord.pastiScelti || {}),
+                [appState.selectedMealId]: recipe
+            };
+            appState.userRecord.pastiScelti = updatedPastiScelti;
+            appState.activeProposalContext = { dateKey: null, mealId: appState.selectedMealId };
+
+            try {
+                await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
+                    method: "PATCH",
+                    body: { pastiScelti: updatedPastiScelti }
+                });
+            } catch (_e) {
+                // Mantiene in memoria locale
+            }
+
+            showSection("view-dashboard");
+            renderDashboard();
+            renderRecipeCard(recipe);
+            showAlert(`Impostata "${recipe.titolo}" (Dieta ${recipe.punteggioDieta}/10) da ${recipe.negozioNome}.`, "success");
+        }
+
+        function openSearchedFoodRecipeInInfoPage() {
+            const recipe = appState.lastFoodSearchRecipe;
+            if (!recipe) return;
+            appState.userRecord.pastiScelti = {
+                ...(appState.userRecord.pastiScelti || {}),
+                [appState.selectedMealId]: recipe
+            };
+            appState.activeProposalContext = { dateKey: null, mealId: appState.selectedMealId };
+            openDedicatedRecipeInfoPage();
+        }
+
+        // =====================================================================
+        // 9. DASHBOARD GIORNO PER GIORNO, RIGENERA DISTRUTTIVO E VALUTAZIONI
         // =====================================================================
         function renderDashboard() {
             const targetKey = appState.selectedCalendarDateKey || getTodayDateKey();
@@ -3794,7 +4455,7 @@
         }
 
         // =====================================================================
-        // 9. CALENDARIO GIORNO PER GIORNO CON GIORNO DI OGGI EVIDENZIATO
+        // 10. CALENDARIO GIORNO PER GIORNO CON GIORNO DI OGGI EVIDENZIATO
         // =====================================================================
         function toggleCalendarSection() {
             appState.calendarVisible = !appState.calendarVisible;
@@ -4143,7 +4804,7 @@
         }
 
         // =====================================================================
-        // 10. PROPRIETÀ / BENEFICI DEL CIBO + PAGINA INFO + AI CHE SCRIVE E PARLA
+        // 11. PROPRIETÀ / BENEFICI DEL CIBO + PAGINA INFO + AI CHE SCRIVE E PARLA
         // =====================================================================
         function buildFoodBenefitsForRecipe(recipe) {
             const corpus = `${recipe?.titolo || ""} ${recipe?.ingredienti || ""}`.toLowerCase();
@@ -4167,10 +4828,10 @@
             if (/legumi|ceci|lenticchie|fagioli|avena|pane integrale|verdure/.test(corpus)) {
                 addCard("Fibre & Regolarità", "Le fibre alimentari favoriscono il transito intestinale regolare e nutrono il microbiota.");
             }
-            if (/pollo|pesce|merluzzo|orata|tonno|uova|mandorle|noci|frutta secca/.test(corpus)) {
+            if (/pollo|pesce|salmone|merluzzo|orata|tonno|uova|mandorle|noci|frutta secca/.test(corpus)) {
                 addCard("Proteine & Micronutrienti", "Offre amminoacidi essenziali per il mantenimento dei tessuti e minerali preziosi come ferro, zinco e fosforo.");
             }
-            if (/pesce|merluzzo|orata|tonno|mandorle|noci|frutta secca|olio/.test(corpus)) {
+            if (/pesce|salmone|merluzzo|orata|tonno|mandorle|noci|frutta secca|olio/.test(corpus)) {
                 addCard("Acidi Grassi Buoni", "Contiene grassi insaturi e omega utili per la salute cardiovascolare e l'assorbimento delle vitamine liposolubili.");
             }
 
@@ -4200,7 +4861,7 @@
                 return;
             }
 
-            const currentVisibleSection = ["view-dashboard", "view-step-1", "view-step-2", "view-step-3", "view-step-4"].find(id => {
+            const currentVisibleSection = ["view-dashboard", "view-food-search", "view-step-1", "view-step-2", "view-step-3", "view-step-4"].find(id => {
                 const el = document.getElementById(id);
                 return el && !el.classList.contains("hidden");
             });
@@ -4217,9 +4878,8 @@
             const storeAddr = recipe.negozioIndirizzo ? ` (${recipe.negozioIndirizzo})` : "";
             const distKm = recipe.distanzaNegozioKm ?? 1.5;
             const travelMin = recipe.tempoViaggioMin ?? computeTravelMinutes(distKm);
-
             document.getElementById("info-page-store-travel").textContent =
-                `Market unico reale: ${storeName}${storeAddr} • Distanza: ${distKm} km • Tempo di viaggio stimato: circa ${travelMin} minuti.`;
+                `Market unico: ${storeName}${storeAddr} • Distanza: ${distKm} km • Tempo di viaggio stimato: circa ${travelMin} min.`;
 
             const imgEl = document.getElementById("info-page-image");
             if (recipe.immagine && /^https?:\/\//i.test(recipe.immagine)) {
@@ -4233,44 +4893,36 @@
                 ? recipe.ingredientiList
                 : String(recipe.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
 
-            document.getElementById("info-page-ingredients").innerHTML = ingredientsArr.length > 0
-                ? ingredientsArr.map(i => `
-                    <li class="flex items-start gap-2.5 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3.5 py-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-600 mt-2 shrink-0"></span>
-                        <span>${escapeHtml(i)}</span>
-                    </li>
-                `).join("")
-                : `<li class="bg-emerald-50/50 border border-emerald-100 rounded-xl px-3.5 py-2">${escapeHtml(recipe.ingredienti || "Ingredienti non specificati")}</li>`;
+            document.getElementById("info-page-ingredients").innerHTML = ingredientsArr.map(ing => `
+                <li class="flex items-start gap-2.5 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3.5 py-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
+                    <span>${escapeHtml(ing)}</span>
+                </li>
+            `).join("");
 
             const stepsArr = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
                 ? recipe.preparazionePassi
-                : [
-                    "Prepara tutti gli ingredienti indicati.",
-                    "Procedi con la cottura seguendo i passaggi standard.",
-                    "Servi la porzione pronta."
-                ];
+                : ["Prepara gli ingredienti, cuoci con cura secondo il metodo indicato e servi caldo."];
 
-            document.getElementById("info-page-steps").innerHTML = stepsArr
-                .map((st, idx) => `
-                    <li class="flex items-start gap-3 bg-slate-50/80 border border-slate-200/70 rounded-xl p-3">
-                        <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                        <span class="flex-1">${escapeHtml(st)}</span>
-                    </li>
-                `).join("");
+            document.getElementById("info-page-steps").innerHTML = stepsArr.map((step, idx) => `
+                <li class="flex items-start gap-3 bg-slate-50/80 border border-slate-200/80 rounded-xl p-3">
+                    <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span>${escapeHtml(step)}</span>
+                </li>
+            `).join("");
 
             const benefitsData = buildFoodBenefitsForRecipe(recipe);
             document.getElementById("info-page-benefits-intro").textContent = benefitsData.intro;
-            document.getElementById("info-page-benefits-list").innerHTML = benefitsData.cards
-                .map(card => `
-                    <div class="bg-white/95 border border-teal-200/80 rounded-2xl p-3.5 space-y-1">
-                        <p class="text-xs font-extrabold uppercase tracking-wide text-teal-800">${escapeHtml(card.titolo)}</p>
-                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(card.descrizione)}</p>
-                    </div>
-                `).join("");
+            document.getElementById("info-page-benefits-list").innerHTML = benefitsData.cards.map(b => `
+                <div class="bg-white/95 border border-teal-200/90 rounded-2xl p-3.5 space-y-1 shadow-2xs">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-teal-800">${escapeHtml(b.titolo)}</p>
+                    <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(b.descrizione)}</p>
+                </div>
+            `).join("");
 
-            const initialChefMsg = `Assistente AI leggero pronto per "${recipe.titolo}" (market ${storeName}, ~${travelMin} min di viaggio). Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
-            appState.lastChefReply = initialChefMsg;
-            document.getElementById("chef-ai-response-box").textContent = initialChefMsg;
+            appState.lastChefReply = "Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.";
+            document.getElementById("chef-ai-question").value = "";
+            document.getElementById("chef-ai-response-box").textContent = appState.lastChefReply;
 
             hideAlert();
             showSection("view-recipe-info");
@@ -4286,41 +4938,38 @@
                 if (appState.selectedCalendarDateKey && appState.calendarVisible) {
                     renderCalendarDayMenuPanel(appState.selectedCalendarDateKey);
                 }
+            } else if (targetView === "view-food-search" && appState.lastFoodSearchRecipe) {
+                renderFoodSearchWinnerCard(appState.lastFoodSearchRecipe, 1);
             }
         }
 
         function getFullRecipeSpeechScript() {
-            const currentSaved = getActiveDisplayedRecipe();
-            if (!currentSaved) return "Nessuna ricetta selezionata al momento.";
-            const storeName = currentSaved.negozioNome || "Supermercato locale";
-            const travelMin = currentSaved.tempoViaggioMin ?? 8;
-            const stepsText = Array.isArray(currentSaved.preparazionePassi)
-                ? currentSaved.preparazionePassi.join(". ")
+            const recipe = getActiveDisplayedRecipe();
+            if (!recipe) return "";
+            const ings = Array.isArray(recipe.ingredientiList) && recipe.ingredientiList.length > 0
+                ? recipe.ingredientiList.join("; ")
+                : (recipe.ingredienti || "");
+            const steps = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
+                ? recipe.preparazionePassi.map((s, i) => `Passaggio ${i + 1}: ${s}`).join(". ")
                 : "";
-            const benefitsSummary = buildFoodBenefitsForRecipe(currentSaved)
-                .cards.map(c => `${c.titolo}: ${c.descrizione}`)
-                .join(". ");
-            return `Market unico: ${storeName}, tempo di viaggio stimato ${travelMin} minuti. Ingredienti e dosi per ${currentSaved.titolo}: ${currentSaved.ingredienti}. Preparazione: ${stepsText}. Benefici: ${benefitsSummary}`;
+            const benefits = buildFoodBenefitsForRecipe(recipe).cards.map(b => `${b.titolo}: ${b.descrizione}`).join(". ");
+            const distKm = recipe.distanzaNegozioKm ?? 1.5;
+            const travelMin = recipe.tempoViaggioMin ?? computeTravelMinutes(distKm);
+            return `Ricetta ${recipe.titolo}. Negozio unico: ${recipe.negozioNome || "Supermercato locale"}, distanza ${distKm} chilometri, tempo di viaggio stimato circa ${travelMin} minuti. Ingredienti e dosi: ${ings}. Preparazione: ${steps}. Benefici principali: ${benefits}.`;
         }
 
-        function speakTextAloud(textToRead) {
-            const cleanText = String(textToRead || "").trim();
-            if (!cleanText) return;
-
+        function speakTextAloud(text) {
+            const clean = String(text || "").trim();
+            if (!clean) return;
             if (typeof window !== "undefined" && "speechSynthesis" in window) {
                 try {
                     window.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(cleanText);
-                    utterance.lang = "it-IT";
-                    utterance.rate = 1.0;
-                    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-                    const italianVoice = voices.find(v => /^it(-|_|$)/i.test(String(v.lang || "")));
-                    if (italianVoice) {
-                        utterance.voice = italianVoice;
-                    }
-                    window.speechSynthesis.speak(utterance);
+                    const utter = new SpeechSynthesisUtterance(clean);
+                    utter.lang = "it-IT";
+                    utter.rate = 1.0;
+                    window.speechSynthesis.speak(utter);
                 } catch (_e) {
-                    // Fallback silenzioso se la sintesi vocale non è disponibile
+                    // Ignora se sintesi vocale bloccata dal browser
                 }
             }
         }
@@ -4330,7 +4979,7 @@
                 try {
                     window.speechSynthesis.cancel();
                 } catch (_e) {
-                    // Ignora errori di sintesi vocale
+                    // Ignora
                 }
             }
         }
@@ -4339,69 +4988,59 @@
             speakTextAloud(appState.lastChefReply);
         }
 
-        function generateChefAssistantReply(question, recipe) {
-            const dishName = recipe?.titolo || "questo piatto";
-            const storeName = recipe?.negozioNome || "Supermercato locale";
-            const distKm = recipe?.distanzaNegozioKm ?? 1.5;
-            const travelMin = recipe?.tempoViaggioMin ?? computeTravelMinutes(distKm);
-            const prepMins = recipe?.tempoPreparazioneMin || 15;
-            const ingredientsText = recipe?.ingredienti || "gli ingredienti della lista";
-            const kcalText = recipe?.calorie || recipe?.targetCalorie || 400;
-            const eurText = Number(recipe?.stimaSpesaEur || 0).toFixed(2).replace(".", ",");
-            const benefitsCards = buildFoodBenefitsForRecipe(recipe).cards;
-            const stepsArr = Array.isArray(recipe?.preparazionePassi) && recipe.preparazionePassi.length > 0
-                ? recipe.preparazionePassi
-                : ["Prepara gli ingredienti, cuoci con attenzione e servi caldo."];
-
-            const qLower = String(question || "").toLowerCase();
-
-            if (/viagg|strad|distanz|arriv|km|minuti.*negoz|negoz.*minuti/i.test(qLower)) {
-                return `Per raggiungere ${storeName} da casa ci sono circa ${distKm} km e il tempo di viaggio necessario è stimato in circa ${travelMin} minuti. Tutti gli ingredienti di "${dishName}" si acquistano in quell'unico market.`;
-            }
-            if (/benefic|propriet|vitamin|mineral|fa bene|salut|intestin|oss|cuor|energ/i.test(qLower)) {
-                const bText = benefitsCards.map(b => `${b.titolo} (${b.descrizione})`).join("; ");
-                return `I principali benefici di "${dishName}" riguardano: ${bText}.`;
-            }
-            if (/prezz|cost|spes|euro|€|budget|giornalin|volantin/i.test(qLower)) {
-                return `Il costo stimato per "${dishName}" da ${storeName} è € ${eurText} per ${kcalText} kcal (stima basata sull'insegna e sul budget del pasto, senza lettura di un giornalino esterno).`;
-            }
-            if (/tempo|quanto ci vuole|cottura|prepar/i.test(qLower)) {
-                return `Per preparare "${dishName}" servono circa ${prepMins} minuti di cucina, oltre a circa ${travelMin} minuti di viaggio per ${storeName}.`;
-            }
-            if (/ingredient|dos|gramm|quantit|cosa serve|lista/i.test(qLower)) {
-                return `Ingredienti e dosi per "${dishName}" (tutti da ${storeName}): ${ingredientsText} (totale stimato: € ${eurText}).`;
-            }
-            if (/come|passagg|proced|consigl|segreto|fiamma|forno|padella/i.test(qLower)) {
-                return `Come preparare "${dishName}" in ${prepMins} minuti: ${stepsArr[0]} Poi ${stepsArr[stepsArr.length - 1]}.`;
-            }
-
-            return `Per "${dishName}" da ${storeName} (${distKm} km, ~${travelMin} min di viaggio): ${ingredientsText}, preparazione in ${prepMins} min, ${kcalText} kcal e costo stimato € ${eurText}.`;
-        }
-
         function askChefAssistant() {
-            const inputEl = document.getElementById("chef-ai-question");
-            const respBox = document.getElementById("chef-ai-response-box");
-            const question = String(inputEl ? inputEl.value : "").trim();
-            const currentSaved = getActiveDisplayedRecipe();
+            const recipe = getActiveDisplayedRecipe();
+            if (!recipe) return;
 
+            const qInput = document.getElementById("chef-ai-question");
+            const question = String(qInput.value || "").trim();
             if (!question) {
-                const msg = "Scrivi una domanda su ingredienti, dosi, preparazione, tempo di viaggio, negozi o benefici: risponderò per iscritto e a voce.";
-                appState.lastChefReply = msg;
-                respBox.textContent = msg;
-                speakTextAloud(msg);
-                if (inputEl) inputEl.focus();
+                const defaultMsg = "Scrivi prima una domanda su ingredienti, dosi, preparazione, benefici, tempo di viaggio o negozio.";
+                document.getElementById("chef-ai-response-box").textContent = defaultMsg;
+                appState.lastChefReply = defaultMsg;
+                speakTextAloud(defaultMsg);
                 return;
             }
 
-            const reply = generateChefAssistantReply(question, currentSaved);
-            appState.lastChefReply = reply;
-            respBox.textContent = reply;
-            speakTextAloud(reply);
-            if (inputEl) {
-                inputEl.value = "";
-                inputEl.focus();
+            const lowerQ = question.toLowerCase();
+            const ings = Array.isArray(recipe.ingredientiList) && recipe.ingredientiList.length > 0
+                ? recipe.ingredientiList.join(", ")
+                : (recipe.ingredienti || "ingredienti standard");
+            const stepsText = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
+                ? recipe.preparazionePassi.map((s, idx) => `${idx + 1}) ${s}`).join(" ")
+                : "Segui i passaggi indicati nella sezione Preparazione.";
+            const benefitsObj = buildFoodBenefitsForRecipe(recipe);
+            const benefitsSummary = benefitsObj.cards.map(b => `${b.titolo}: ${b.descrizione}`).join(" ");
+            const storeName = recipe.negozioNome || "Supermercato locale";
+            const distKm = recipe.distanzaNegozioKm ?? 1.5;
+            const travelMin = recipe.tempoViaggioMin ?? computeTravelMinutes(distKm);
+
+            let answer = "";
+            if (/benefic|propriet|salut|fa bene|vitam|fibr|protein|calci|ferro/.test(lowerQ)) {
+                answer = `Per "${recipe.titolo}": ${benefitsObj.intro} ${benefitsSummary}`;
+            } else if (/viagg|strad|minut|km|distanz|dove|negoz|market|supermercat|indicazion/.test(lowerQ)) {
+                answer = `Tutti gli ingredienti per "${recipe.titolo}" si trovano nel negozio reale ${storeName} a ${distKm} km, con un tempo di viaggio stimato di circa ${travelMin} minuti. Puoi aprire le indicazioni stradali con il tasto Indicazioni.`;
+            } else if (/ingredient|dos|gramm|quantit|compr|spes|cost|prezz/.test(lowerQ)) {
+                answer = `Per "${recipe.titolo}" da ${storeName} servono: ${ings}. Costo totale stimato: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")}.`;
+            } else if (/prepar|cuoc|cottur|come si fa|passagg|forn|padell|temp/.test(lowerQ)) {
+                answer = `La preparazione di "${recipe.titolo}" richiede circa ${recipe.tempoPreparazioneMin} minuti: ${stepsText}`;
+            } else {
+                answer = `Per "${recipe.titolo}" (${recipe.calorie} kcal, negozio unico ${storeName} a ${distKm} km, ~${travelMin} min): ingredienti ${ings}. ${benefitsSummary}`;
             }
+
+            appState.lastChefReply = answer;
+            document.getElementById("chef-ai-response-box").textContent = answer;
+            speakTextAloud(answer);
         }
+
+        // =====================================================================
+        // 12. INIZIALIZZAZIONE
+        // =====================================================================
+        document.addEventListener("DOMContentLoaded", () => {
+            renderFoodsChecklist([]);
+            renderNearbyStoresBar();
+            showSection("view-login");
+        });
     </script>
 </body>
 </html>
