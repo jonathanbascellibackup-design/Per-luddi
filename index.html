@@ -853,12 +853,16 @@
         const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
         const RECIPE_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
         const RECIPE_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
-        const OVERPASS_API_URL = "https://overpass-api.de/api/interpreter";
+        const OVERPASS_ENDPOINTS = [
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.openstreetmap.fr/api/interpreter"
+        ];
         const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
         const FETCH_TIMEOUT_MS = 7500;
         const CALORIE_TOLERANCE_KCAL = 10;
+        const storeSearchCache = new Map();
 
-        // Listini indicativi per insegna abbinati ai supermercati reali trovati via Overpass
         const BRAND_PRICE_PROFILES = {
             eurospin: { label: "Eurospin", multiplier: 0.87 },
             lidl: { label: "Lidl", multiplier: 0.90 },
@@ -1314,32 +1318,7 @@
             return BRAND_PRICE_PROFILES.default;
         }
 
-        async function fetchRealStoresAroundCoords(lat, lon, maxKm = appState.maxStoreDistanceKm) {
-            const radiusMeters = Math.min(45000, Math.max(500, Math.round((Number(maxKm) || 8) * 1000)));
-            const overpassQuery = `
-                [out:json][timeout:10];
-                (
-                  node["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
-                  way["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
-                  node["shop"="convenience"](around:${radiusMeters},${lat},${lon});
-                );
-                out center 40;
-            `;
-
-            const response = await fetchWithTimeout(OVERPASS_API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-                },
-                body: `data=${encodeURIComponent(overpassQuery)}`
-            }, 9000);
-
-            if (!response.ok) {
-                throw new Error(`Overpass HTTP ${response.status}`);
-            }
-
-            const data = await response.json();
-            const elements = Array.isArray(data?.elements) ? data.elements : [];
+        function parseOverpassElementsIntoStores(elements, lat, lon, maxKm) {
             const seenSignature = new Set();
             const parsedStores = [];
 
@@ -1383,6 +1362,46 @@
             return parsedStores.slice(0, 12);
         }
 
+        async function fetchRealStoresAroundCoords(lat, lon, maxKm = appState.maxStoreDistanceKm) {
+            const clampedKm = Math.min(35, Math.max(0.5, Number(maxKm) || 8));
+            const cacheKey = `${Number(lat).toFixed(3)}_${Number(lon).toFixed(3)}_${clampedKm}`;
+            if (storeSearchCache.has(cacheKey)) {
+                return storeSearchCache.get(cacheKey);
+            }
+
+            const radiusMeters = Math.round(clampedKm * 1000);
+            const overpassQuery = `[out:json][timeout:8];(node["shop"~"supermarket|convenience"](around:${radiusMeters},${lat},${lon});way["shop"~"supermarket|convenience"](around:${radiusMeters},${lat},${lon}););out center 35;`;
+
+            let lastError = null;
+            for (const endpoint of OVERPASS_ENDPOINTS) {
+                try {
+                    const response = await fetchWithTimeout(endpoint, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                            "Accept": "application/json"
+                        },
+                        body: `data=${encodeURIComponent(overpassQuery)}`
+                    }, 6500);
+
+                    if (!response.ok) {
+                        lastError = new Error(`Overpass HTTP ${response.status}`);
+                        continue;
+                    }
+
+                    const data = await response.json();
+                    const elements = Array.isArray(data?.elements) ? data.elements : [];
+                    const parsedStores = parseOverpassElementsIntoStores(elements, lat, lon, clampedKm);
+                    storeSearchCache.set(cacheKey, parsedStores);
+                    return parsedStores;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            throw lastError || new Error("Tutti i server OpenStreetMap non hanno risposto.");
+        }
+
         async function geocodeCityQuery(cityQuery) {
             const params = new URLSearchParams({
                 q: cityQuery,
@@ -1392,7 +1411,10 @@
             });
             const res = await fetchWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, {
                 method: "GET",
-                headers: { "Accept": "application/json" }
+                headers: {
+                    "Accept": "application/json",
+                    "Accept-Language": "it"
+                }
             }, 6500);
             if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
             const list = await res.json();
@@ -1492,7 +1514,7 @@
             } catch (_err) {
                 renderNearbyStoresBar();
                 if (showFeedback) {
-                    showAlert("Impossibile contattare OpenStreetMap al momento: riprova tra qualche secondo.", "error");
+                    showAlert("I server di OpenStreetMap sono temporaneamente congestionati: riprova tra qualche secondo oppure inserisci la città.", "error");
                 }
             }
         }
@@ -1555,7 +1577,7 @@
                 };
                 await refreshRealStoresAtCurrentCoords(true);
             } catch (_e) {
-                showAlert("Errore durante la ricerca della città: riprova.", "error");
+                showAlert("Errore durante la ricerca della città: riprova tra qualche secondo.", "error");
             } finally {
                 setButtonLoading("btn-search-city-stores", false);
             }
@@ -2691,7 +2713,6 @@
             return 0;
         }
 
-        // Gusto (1–10) basato su questionario/cibi selezionati + parere scritto e voti salvati nell'account
         function computeTasteScoreOneToTen(candidate, record) {
             const likedLabels = Array.isArray(record.cibi)
                 ? record.cibi.map(c => `${String(c.nome || "").toLowerCase()} ${String(c.id || "").toLowerCase()}`)
@@ -2702,19 +2723,16 @@
             let taste = 6.0;
             const candCorpus = `${candidate?.italianFood || ""} ${candidate?.query || ""} ${(candidate?.ingredientItems || []).map(i => i.nome).join(" ")}`.toLowerCase();
 
-            // 1) Allineamento al questionario (risposte e cibi selezionati)
             (candidate?.keywords || []).forEach(kw => {
                 if (likedLabels.some(lbl => lbl.includes(kw))) taste += 1.0;
                 if (constraints.positiveKeywords.some(pk => pk.includes(kw) || kw.includes(pk))) taste += 0.6;
             });
 
-            // 2) Valutazione/parere specifico già salvato per questa ricetta
             const saved = getSavedRatingForTitle(candidate?.italianFood || "");
             if (saved && Number(saved.voto) >= 1 && Number(saved.voto) <= 5) {
                 taste = (taste * 0.45) + ((Number(saved.voto) * 2) * 0.55);
             }
 
-            // 3) Spunto dai pareri scritti a fine ricetta nelle ricette precedenti
             positiveNotes.forEach(note => {
                 const words = note.split(/\s+/).filter(w => w.length >= 4);
                 if (words.some(w => candCorpus.includes(w))) {
@@ -2731,7 +2749,6 @@
             return Number(Math.min(10, Math.max(1, taste)).toFixed(1));
         }
 
-        // Indice: Gusto (1-10) / (Distanza negozio-casa * Distanza da kcal corrette * Costo pasto €)
         function computeStoreSelectionIndex(tasteOneToTen, distanceKm, calories, targetCalories, mealCostEur) {
             const safeTaste = Math.min(10, Math.max(1, Number(tasteOneToTen) || 5));
             const safeDistKm = Math.max(0.2, Number(distanceKm) || 1);
