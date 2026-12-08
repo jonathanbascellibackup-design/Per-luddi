@@ -2737,11 +2737,11 @@
         }
 
         function computeBaselinePlanForSpecificDate(record, dateKey = getTodayDateKey()) {
-            const rawPesoAttuale = Number(record.pesoAttuale);
-            const rawPesoObiettivo = Number(record.pesoObiettivo);
-            const weeks = Number(record.tempoObiettivoSettimane) > 0 ? Number(record.tempoObiettivoSettimane) : 8;
-            const constraints = parseInterviewConstraints(record.intervistaAI);
-            const cibi = Array.isArray(record.cibi) ? record.cibi : [];
+            const rawPesoAttuale = Number(record?.pesoAttuale);
+            const rawPesoObiettivo = Number(record?.pesoObiettivo);
+            const weeks = Number(record?.tempoObiettivoSettimane) > 0 ? Number(record.tempoObiettivoSettimane) : 8;
+            const constraints = parseInterviewConstraints(record?.intervistaAI);
+            const cibi = Array.isArray(record?.cibi) ? record.cibi : [];
 
             const pesoAttuale = Number.isFinite(rawPesoAttuale) && rawPesoAttuale > 0 ? rawPesoAttuale : 70;
             const pesoObiettivo = Number.isFinite(rawPesoObiettivo) && rawPesoObiettivo > 0 ? rawPesoObiettivo : pesoAttuale;
@@ -2763,7 +2763,7 @@
             if (!Number.isFinite(dailyCalories) || dailyCalories <= 0) dailyCalories = 2000;
             dailyCalories = Math.min(4400, Math.max(1200, Math.round(dailyCalories / 10) * 10));
 
-            const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 100;
+            const weeklyBudget = Number(record?.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 100;
             const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
 
             const shares = constraints.snackCount === 0
@@ -2809,10 +2809,10 @@
 
         async function planDietWithGemini(record, dateKey = getTodayDateKey()) {
             const baseline = computeBaselinePlanForSpecificDate(record, dateKey);
-            const interviewSummary = (record.intervistaAI || [])
+            const interviewSummary = (record?.intervistaAI || [])
                 .map(q => `D${q.numero}: ${q.risposta || ""}`)
                 .join(" | ");
-            const foodsSummary = (record.cibi || [])
+            const foodsSummary = (record?.cibi || [])
                 .map(c => `${c.nome} (${c.quantita || "Media"})`)
                 .join(", ");
 
@@ -3033,31 +3033,33 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         }
 
         function calibratePortionNearTarget(rawCalories, targetCalories, seedString = "") {
-            if (!Number.isFinite(rawCalories) || rawCalories <= 0) return null;
-            if (!Number.isFinite(targetCalories) || targetCalories <= 0) return null;
+            const safeRaw = Number(rawCalories);
+            const safeTarget = Number(targetCalories);
+            if (!Number.isFinite(safeRaw) || safeRaw <= 0) return null;
+            if (!Number.isFinite(safeTarget) || safeTarget <= 0) return null;
 
-            const diff = Math.abs(rawCalories - targetCalories);
+            const diff = Math.abs(safeRaw - safeTarget);
             if (diff <= CALORIE_TOLERANCE_KCAL) {
                 return {
-                    calibratedCalories: Math.round(rawCalories),
+                    calibratedCalories: Math.round(safeRaw),
                     portionFactor: 1
                 };
             }
 
-            const ratio = targetCalories / rawCalories;
+            const ratio = safeTarget / safeRaw;
             if (ratio < 0.40 || ratio > 2.4) {
                 return null;
             }
 
             let hash = 0;
-            const src = `${seedString}:${targetCalories}`;
+            const src = `${seedString}:${safeTarget}`;
             for (let i = 0; i < src.length; i++) {
                 hash = ((hash << 5) - hash) + src.charCodeAt(i);
                 hash |= 0;
             }
             const microOffset = (Math.abs(hash) % 13) - 6;
-            const calibratedCalories = Math.max(50, Math.round(targetCalories + microOffset));
-            const portionFactor = calibratedCalories / rawCalories;
+            const calibratedCalories = Math.max(50, Math.round(safeTarget + microOffset));
+            const portionFactor = calibratedCalories / safeRaw;
 
             return {
                 calibratedCalories,
@@ -3153,6 +3155,16 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
             exclusions = [],
             excludedTitles = []
         }) {
+            const safeMealDef = mealDef || MEAL_CONFIGS[1];
+            const safeStore = store || getActiveCandidateStores()[0];
+            const safeTargetCalories = Number.isFinite(Number(targetCalories)) && Number(targetCalories) > 0
+                ? Math.round(Number(targetCalories))
+                : 500;
+            const safeMealBudget = Number.isFinite(Number(mealBudgetLimit)) && Number(mealBudgetLimit) > 0
+                ? Number(mealBudgetLimit)
+                : 3.5;
+            const safeTime = scheduledTime || safeMealDef.defaultTime || "13:00";
+
             const likedFoods = (appState.userRecord.cibi || [])
                 .map(c => `${c.nome} (${c.quantita || "Media"})`)
                 .join(", ");
@@ -3163,13 +3175,13 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 
             const subjectLabel = foodQuery
                 ? `cibo/piatto richiesto: "${foodQuery}"`
-                : `pasto: ${mealDef.label}`;
+                : `pasto: ${safeMealDef.label}`;
 
             const prompt = `Sei un assistente culinario e nutrizionale. Crea una ricetta in italiano per ${subjectLabel}.
 Vincoli:
-- Calorie porzione target: circa ${targetCalories} kcal
-- Budget massimo pasto: € ${Number(mealBudgetLimit || 3.5).toFixed(2)}
-- Orario previsto: ${scheduledTime}
+- Calorie porzione target: circa ${safeTargetCalories} kcal
+- Budget massimo pasto: € ${safeMealBudget.toFixed(2)}
+- Orario previsto: ${safeTime}
 - Cibi preferiti utente: ${likedFoods || "vari"}
 - Esclusioni / allergie / note intervista: ${exclusions.join(", ") || "nessuna"} • ${interviewNotes || "nessuna"}
 - Da evitare titoli già usati: ${excludedTitles.join(", ") || "nessuno"}
@@ -3177,7 +3189,7 @@ Vincoli:
 Rispondi SOLO con un JSON valido con questa struttura:
 {
   "titolo": "Nome del piatto coerente con la richiesta",
-  "calorie": numero intero vicino a ${targetCalories},
+  "calorie": numero intero vicino a ${safeTargetCalories},
   "tempoPreparazioneMin": numero intero,
   "punteggioDieta": numero decimale da 1 a 10 (es. 8.5),
   "motivazioneDieta": "spiegazione sintetica del punteggio 1-10 rispetto alla dieta e ai gusti",
@@ -3192,21 +3204,23 @@ Rispondi SOLO con un JSON valido con questa struttura:
 }`;
 
             const aiObj = await callGeminiText(prompt, { jsonMode: true, timeoutMs: 8500 });
-            const title = String(aiObj?.titolo || foodQuery || mealDef.fallbackTitle).trim();
-            const calories = Number.isFinite(Number(aiObj?.calorie)) && Number(aiObj.calorie) > 0
-                ? Math.round(Number(aiObj.calorie))
-                : Math.round(targetCalories);
+            const title = String(aiObj?.titolo || foodQuery || safeMealDef.fallbackTitle).trim();
+            const parsedKcal = Number(aiObj?.calorie ?? aiObj?.caloriePorzione);
+            const calorie = Number.isFinite(parsedKcal) && parsedKcal > 0
+                ? Math.round(parsedKcal)
+                : safeTargetCalories;
+
             const rawItems = Array.isArray(aiObj?.ingredienti) && aiObj.ingredienti.length > 0
                 ? aiObj.ingredienti.slice(0, 6)
-                : mealDef.ingredientItems;
+                : safeMealDef.ingredientItems;
 
-            const costCalc = computeRecipeCostForSingleStore(store, rawItems, 1, mealBudgetLimit);
+            const costCalc = computeRecipeCostForSingleStore(safeStore, rawItems, 1, safeMealBudget);
             const ingPlain = costCalc.dettaglioIngredienti
                 .map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`)
                 .join(", ");
             const steps = Array.isArray(aiObj?.preparazionePassi) && aiObj.preparazionePassi.length > 0
                 ? aiObj.preparazionePassi.map(s => String(s).trim()).filter(Boolean)
-                : mealDef.steps;
+                : safeMealDef.steps;
 
             const scoreVal = Number(aiObj?.punteggioDieta);
             const dietScore = Number.isFinite(scoreVal)
@@ -3214,25 +3228,25 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 : 8.0;
 
             return {
-                pastoId: mealDef.id,
-                pastoLabel: mealDef.label,
-                orarioConsigliato: scheduledTime,
+                pastoId: safeMealDef.id,
+                pastoLabel: safeMealDef.label,
+                orarioConsigliato: safeTime,
                 titolo: title,
                 immagine: "",
                 calorie,
-                targetCalorie: Math.round(targetCalories),
+                targetCalorie: safeTargetCalories,
                 stimaSpesaEur: costCalc.totaleEur,
-                budgetPrevistoEur: Number(mealBudgetLimit || 3.5),
+                budgetPrevistoEur: safeMealBudget,
                 tempoPreparazioneMin: Number(aiObj?.tempoPreparazioneMin) > 0
                     ? Number(aiObj.tempoPreparazioneMin)
-                    : mealDef.defaultPrepMinutes,
-                negozioId: store.id,
-                negozioNome: store.nome,
-                negozioIndirizzo: store.indirizzo || "",
-                negozioLat: Number.isFinite(Number(store.lat)) ? Number(store.lat) : null,
-                negozioLon: Number.isFinite(Number(store.lon)) ? Number(store.lon) : null,
-                distanzaNegozioKm: store.distanzaKm,
-                tempoViaggioMin: store.tempoViaggioMin,
+                    : safeMealDef.defaultPrepMinutes,
+                negozioId: safeStore.id,
+                negozioNome: safeStore.nome,
+                negozioIndirizzo: safeStore.indirizzo || "",
+                negozioLat: Number.isFinite(Number(safeStore.lat)) ? Number(safeStore.lat) : null,
+                negozioLon: Number.isFinite(Number(safeStore.lon)) ? Number(safeStore.lon) : null,
+                distanzaNegozioKm: safeStore.distanzaKm,
+                tempoViaggioMin: safeStore.tempoViaggioMin,
                 punteggioDieta: dietScore,
                 motivazioneDieta: String(aiObj?.motivazioneDieta || `Ricetta generata da Gemini come ultima spiaggia per ${title} (${dietScore}/10).`).trim(),
                 ingredientiDettaglio: costCalc.dettaglioIngredienti,
@@ -3241,7 +3255,7 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 preparazionePassi: steps,
                 fonteApi: false,
                 ultimaSpiaggiaGemini: true,
-                note: `Ultima spiaggia: API Gemini • Market unico: ${store.nome} (${store.distanzaKm} km, ~${store.tempoViaggioMin} min) • Prezzi stimati per insegna/budget.`,
+                note: `Ultima spiaggia: API Gemini • Market unico: ${safeStore.nome} (${safeStore.distanzaKm} km, ~${safeStore.tempoViaggioMin} min) • Prezzi stimati per insegna/budget.`,
                 aggiornatoIl: new Date().toISOString()
             };
         }
@@ -3255,6 +3269,11 @@ Rispondi SOLO con un JSON valido con questa struttura:
             budgetEur = 3.5,
             record = appState.userRecord
         }) {
+            const safeCalories = Number.isFinite(Number(calories)) && Number(calories) > 0 ? Number(calories) : 450;
+            const safeTargetCalories = Number.isFinite(Number(targetCalories)) && Number(targetCalories) > 0 ? Number(targetCalories) : 500;
+            const safeCostEur = Number.isFinite(Number(costEur)) && Number(costEur) >= 0 ? Number(costEur) : 2.0;
+            const safeBudgetEur = Number.isFinite(Number(budgetEur)) && Number(budgetEur) > 0 ? Number(budgetEur) : 3.5;
+
             const constraints = parseInterviewConstraints(record?.intervistaAI || []);
             const likedFoods = Array.isArray(record?.cibi) ? record.cibi : [];
             const corpus = `${title} ${ingredientsText}`.toLowerCase();
@@ -3294,23 +3313,19 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 }
             }
 
-            if (Number(targetCalories) > 0 && Number(calories) > 0) {
-                const ratioDiff = Math.abs(Number(calories) - Number(targetCalories)) / Number(targetCalories);
-                if (ratioDiff <= 0.15) {
-                    score += 1.0;
-                    reasons.push("calorie ben allineate al target");
-                } else if (ratioDiff > 0.45) {
-                    score -= 1.0;
-                }
+            const ratioDiff = Math.abs(safeCalories - safeTargetCalories) / safeTargetCalories;
+            if (ratioDiff <= 0.15) {
+                score += 1.0;
+                reasons.push("calorie ben allineate al target");
+            } else if (ratioDiff > 0.45) {
+                score -= 1.0;
             }
 
-            if (Number(budgetEur) > 0 && Number(costEur) > 0) {
-                if (Number(costEur) <= Number(budgetEur)) {
-                    score += 0.7;
-                    reasons.push("costo entro il budget");
-                } else {
-                    score -= 0.8;
-                }
+            if (safeCostEur <= safeBudgetEur) {
+                score += 0.7;
+                reasons.push("costo entro il budget");
+            } else {
+                score -= 0.8;
             }
 
             const finalScore = Number(Math.min(10, Math.max(1, score)).toFixed(1));
@@ -3322,6 +3337,12 @@ Rispondi SOLO con un JSON valido con questa struttura:
         }
 
         function buildRecipeFromSpoonacularItem(item, mealDef, targetCalories, mealBudgetLimit, scheduledTime, store, queryLabel = "") {
+            const safeTargetCal = Number.isFinite(Number(targetCalories)) && Number(targetCalories) > 0
+                ? Math.round(Number(targetCalories))
+                : 500;
+            const safeBudget = Number.isFinite(Number(mealBudgetLimit)) && Number(mealBudgetLimit) > 0
+                ? Number(mealBudgetLimit)
+                : 3.5;
             const title = String(item?.title || "").trim();
             const rawItems = Array.isArray(item?.nutrition?.ingredients) && item.nutrition.ingredients.length > 0
                 ? item.nutrition.ingredients.slice(0, 5).map(i => ({
@@ -3330,21 +3351,21 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 })).filter(x => x.nome)
                 : mealDef.ingredientItems;
 
-            const rawKcal = extractRecipeCalories(item) || targetCalories;
-            const calibrated = calibratePortionNearTarget(rawKcal, targetCalories, `${title}:${store.id}`) || {
+            const rawKcal = extractRecipeCalories(item) || safeTargetCal;
+            const calibrated = calibratePortionNearTarget(rawKcal, safeTargetCal, `${title}:${store.id}`) || {
                 calibratedCalories: Math.max(50, Math.round(rawKcal)),
                 portionFactor: 1
             };
 
-            const costCalc = computeRecipeCostForSingleStore(store, rawItems, calibrated.portionFactor, mealBudgetLimit);
+            const costCalc = computeRecipeCostForSingleStore(store, rawItems, calibrated.portionFactor, safeBudget);
             const ingPlain = costCalc.dettaglioIngredienti.map(d => `${d.dose ? `${d.dose} ` : ""}${d.label}`).join(", ");
             const dietEval = computeDietFitScoreOneToTen({
                 title,
                 ingredientsText: ingPlain,
                 calories: calibrated.calibratedCalories,
-                targetCalories,
+                targetCalories: safeTargetCal,
                 costEur: costCalc.totaleEur,
-                budgetEur: mealBudgetLimit,
+                budgetEur: safeBudget,
                 record: appState.userRecord
             });
 
@@ -3355,9 +3376,9 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 titolo: title,
                 immagine: typeof item?.image === "string" ? item.image : "",
                 calorie: calibrated.calibratedCalories,
-                targetCalorie: Math.round(targetCalories),
+                targetCalorie: safeTargetCal,
                 stimaSpesaEur: costCalc.totaleEur,
-                budgetPrevistoEur: Number(mealBudgetLimit || 3.5),
+                budgetPrevistoEur: safeBudget,
                 tempoPreparazioneMin: Number(item?.readyInMinutes) > 0 ? Number(item.readyInMinutes) : mealDef.defaultPrepMinutes,
                 negozioId: store.id,
                 negozioNome: store.nome,
@@ -3393,6 +3414,12 @@ Rispondi SOLO con un JSON valido con questa struttura:
             const finalTime = scheduledTimeOverride || constraints.customTimes[mealDef.id] || mealDef.defaultTime;
             const maxReadyTime = constraints.prepLimits[mealDef.id] || mealDef.defaultPrepMinutes;
             const excludedSet = new Set((excludedTitles || []).map(t => String(t).toLowerCase().trim()));
+            const safeTargetCal = Number.isFinite(Number(targetCalories)) && Number(targetCalories) > 0
+                ? Math.round(Number(targetCalories))
+                : 500;
+            const safeBudget = Number.isFinite(Number(mealBudgetLimit)) && Number(mealBudgetLimit) > 0
+                ? Number(mealBudgetLimit)
+                : 3.5;
 
             // 1. PRIMA: ricerca tramite API di ricette
             try {
@@ -3417,8 +3444,8 @@ Rispondi SOLO con un JSON valido con questa struttura:
                     return buildRecipeFromSpoonacularItem(
                         item,
                         mealDef,
-                        targetCalories,
-                        mealBudgetLimit,
+                        safeTargetCal,
+                        safeBudget,
                         finalTime,
                         store,
                         mealDef.query
@@ -3431,25 +3458,25 @@ Rispondi SOLO con un JSON valido con questa struttura:
                 return await generateRecipeViaGeminiFallback({
                     mealDef,
                     foodQuery: "",
-                    targetCalories,
-                    mealBudgetLimit,
+                    targetCalories: safeTargetCal,
+                    mealBudgetLimit: safeBudget,
                     scheduledTime: finalTime,
                     store,
                     exclusions: constraints.exclusions,
                     excludedTitles: Array.from(excludedSet)
                 });
             } catch (_gemErr) {
-                const costCalc = computeRecipeCostForSingleStore(store, mealDef.ingredientItems, 1, mealBudgetLimit);
+                const costCalc = computeRecipeCostForSingleStore(store, mealDef.ingredientItems, 1, safeBudget);
                 return {
                     pastoId: mealDef.id,
                     pastoLabel: mealDef.label,
                     orarioConsigliato: finalTime,
                     titolo: mealDef.fallbackTitle,
                     immagine: "",
-                    calorie: Math.round(targetCalories),
-                    targetCalorie: Math.round(targetCalories),
+                    calorie: safeTargetCal,
+                    targetCalorie: safeTargetCal,
                     stimaSpesaEur: costCalc.totaleEur,
-                    budgetPrevistoEur: Number(mealBudgetLimit || 3.5),
+                    budgetPrevistoEur: safeBudget,
                     tempoPreparazioneMin: mealDef.defaultPrepMinutes,
                     negozioId: store.id,
                     negozioNome: store.nome,
@@ -3514,12 +3541,18 @@ Rispondi SOLO con un JSON valido con questa struttura:
             const targetKey = appState.selectedCalendarDateKey || getTodayDateKey();
             const plan = await planDietWithGemini(appState.userRecord, targetKey);
             appState.userRecord.pianoGiornaliero = plan;
-            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
-            const targetCalories = Number(activeMealPlan.calorieTarget) || 500;
-            const mealBudgetLimit = Number(activeMealPlan.budgetPrevisto) || 3.50;
+
+            const activeMealPlan = plan?.pasti?.[appState.selectedMealId] || plan?.pasti?.pranzo || {};
+            const targetCalories = Number.isFinite(Number(activeMealPlan.calorieTarget)) && Number(activeMealPlan.calorieTarget) > 0
+                ? Math.round(Number(activeMealPlan.calorieTarget))
+                : 500;
+            const mealBudgetLimit = Number.isFinite(Number(activeMealPlan.budgetPrevisto)) && Number(activeMealPlan.budgetPrevisto) > 0
+                ? Number(activeMealPlan.budgetPrevisto)
+                : 3.50;
             const bestStore = getActiveCandidateStores()[0];
             const constraints = parseInterviewConstraints(appState.userRecord.intervistaAI);
             const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
+            const scheduledTime = activeMealPlan.orarioConsigliato || mealDef.defaultTime;
 
             const loadBox = document.getElementById("food-search-loading-box");
             const loadText = document.getElementById("food-search-loading-text");
@@ -3548,7 +3581,7 @@ Rispondi SOLO con un JSON valido con questa struttura:
                         mealDef,
                         targetCalories,
                         mealBudgetLimit,
-                        activeMealPlan.orarioConsigliato || mealDef.defaultTime,
+                        scheduledTime,
                         bestStore,
                         queryTerm
                     );
@@ -3566,7 +3599,7 @@ Rispondi SOLO con un JSON valido con questa struttura:
                         foodQuery: queryTerm,
                         targetCalories,
                         mealBudgetLimit,
-                        scheduledTime: activeMealPlan.orarioConsigliato || mealDef.defaultTime,
+                        scheduledTime,
                         store: bestStore,
                         exclusions: constraints.exclusions,
                         excludedTitles: []
@@ -3597,6 +3630,19 @@ Rispondi SOLO con un JSON valido con questa struttura:
             const card = document.getElementById("food-search-result-card");
             if (!recipe || !card) return;
 
+            const safeKcal = Number.isFinite(Number(recipe.calorie)) && Number(recipe.calorie) > 0
+                ? Math.round(Number(recipe.calorie))
+                : 450;
+            const safeTargetKcal = Number.isFinite(Number(recipe.targetCalorie)) && Number(recipe.targetCalorie) > 0
+                ? Math.round(Number(recipe.targetCalorie))
+                : 500;
+            const safeCostEur = Number.isFinite(Number(recipe.stimaSpesaEur)) && Number(recipe.stimaSpesaEur) >= 0
+                ? Number(recipe.stimaSpesaEur)
+                : 0;
+            const safePrepMin = Number.isFinite(Number(recipe.tempoPreparazioneMin)) && Number(recipe.tempoPreparazioneMin) > 0
+                ? Math.round(Number(recipe.tempoPreparazioneMin))
+                : 20;
+
             card.classList.remove("hidden");
             document.getElementById("food-search-diet-score-badge").textContent = `★ Valutazione Dieta: ${recipe.punteggioDieta} / 10`;
             document.getElementById("food-search-candidates-note").textContent =
@@ -3608,7 +3654,7 @@ Rispondi SOLO con un JSON valido con questa struttura:
 
             document.getElementById("food-search-recipe-title").textContent = recipe.titolo;
             document.getElementById("food-search-recipe-meta").textContent =
-                `${recipe.calorie} kcal (target ${recipe.targetCalorie} kcal) • Stima spesa: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
+                `${safeKcal} kcal (target ${safeTargetKcal} kcal) • Stima spesa: € ${safeCostEur.toFixed(2).replace(".", ",")} • Preparazione: ${safePrepMin} min`;
 
             document.getElementById("food-search-score-reason").textContent = recipe.motivazioneDieta || "";
 
@@ -3644,7 +3690,7 @@ Rispondi SOLO con un JSON valido con questa struttura:
             document.getElementById("food-search-benefits-intro").textContent = "Analisi benefici nutrizionali con Gemini AI in corso...";
             document.getElementById("food-search-benefits-grid").innerHTML = "";
 
-            const benefits = await getDishBenefitsWithGemini(recipe);
+            const benefits = await getDishBenefitsWithGemini({ ...recipe, calorie: safeKcal });
             document.getElementById("food-search-benefits-intro").textContent = benefits.intro;
             document.getElementById("food-search-benefits-grid").innerHTML = benefits.cards
                 .map(b => `
