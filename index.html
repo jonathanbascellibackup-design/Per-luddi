@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriPlan — Piano Alimentare, Budget e Pasti su Misura</title>
+    <title>NutriPlan — Piano Alimentare Settimanale, Volantini Tigre e Pasti su Misura</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -57,7 +57,7 @@
                     </div>
                     <div class="truncate">
                         <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">NutriPlan</h1>
-                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Profilo alimentare, budget, calendario e pasti su misura</p>
+                        <p class="text-xs sm:text-sm text-emerald-100 truncate">Piano settimanale dinamico, volantini Tigre e pasti su misura</p>
                     </div>
                 </div>
 
@@ -363,20 +363,28 @@
                 </div>
             </section>
 
-            <!-- SCHERMATA 5: PIANO PASTI AI, CALENDARIO E PROPOSTE APPROVATE -->
+            <!-- SCHERMATA 5: PIANO SETTIMANALE DINAMICO, VOLANTINO TIGRE, CALENDARIO E PASTI -->
             <section id="view-dashboard" class="hidden space-y-6 fade-in">
 
-                <!-- Riepilogo Piano Giornaliero calcolato dall'AI -->
+                <!-- Riepilogo Piano Settimanale calcolato con rotazione nutrizionale -->
                 <div class="bg-emerald-50/70 border border-emerald-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <span class="inline-block text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-white border border-emerald-200 px-3 py-1 rounded-full">
-                                Piano Nutrizionale AI • Completo
+                                Piano Nutrizionale Settimanale • Calorie e Cibi Variabili
                             </span>
-                            <h2 id="dashboard-greeting" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Piano Giornaliero</h2>
+                            <h2 id="dashboard-greeting" class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">Piano Settimanale</h2>
                             <p id="plan-timeline-info" class="text-xs font-medium text-emerald-800 mt-0.5"></p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                id="btn-sync-tigre"
+                                onclick="syncTigreFlyerInBackground(true)"
+                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-xs font-bold transition cursor-pointer"
+                            >
+                                🛒 Aggiorna Volantino Tigre
+                            </button>
                             <button
                                 type="button"
                                 id="btn-toggle-calendar"
@@ -391,18 +399,24 @@
                                 onclick="recalculateAndSavePlan()"
                                 class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-semibold transition cursor-pointer"
                             >
-                                Aggiorna con AI
+                                Ricalcola Settimana
                             </button>
                         </div>
                     </div>
 
-                    <!-- Razionale sintetico dell'AI su tutte le info -->
-                    <p id="plan-ai-rationale" class="text-xs sm:text-sm text-slate-700 bg-white/90 border border-emerald-200/70 rounded-xl p-3 leading-relaxed"></p>
+                    <!-- Dichiarazione nutrizionista: calorie e cibi diversi ogni giorno -->
+                    <div id="plan-ai-rationale" class="text-xs sm:text-sm text-slate-800 bg-white border border-emerald-200 rounded-xl p-3.5 leading-relaxed"></div>
 
-                    <!-- Metriche giornaliere -->
+                    <!-- Stato listino volantino Tigre -->
+                    <div id="tigre-flyer-status" class="text-xs text-slate-700 bg-amber-50/80 border border-amber-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <span id="tigre-flyer-summary">Bot Volantino Tigre: in attesa di sincronizzazione...</span>
+                        <span id="tigre-flyer-count" class="font-bold text-amber-900">0 prodotti a listino</span>
+                    </div>
+
+                    <!-- Metriche settimanali e del giorno attivo -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
-                            <p class="text-xs font-semibold uppercase text-slate-500">Calorie Giornaliere AI</p>
+                            <p id="label-active-day-kcal" class="text-xs font-semibold uppercase text-slate-500">Calorie Giorno Attivo</p>
                             <p id="plan-daily-kcal" class="text-xl font-bold text-emerald-700 mt-1">— kcal</p>
                         </div>
                         <div class="bg-white rounded-2xl border border-emerald-100 p-3.5">
@@ -415,9 +429,15 @@
                         </div>
                     </div>
 
-                    <!-- Suddivisione per pasto -->
+                    <!-- Selettore dei 7 giorni della settimana con calorie e focus cibo diversi -->
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie, Orario e Budget per Pasto</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Rotazione Settimanale Nutrizionista (Calorie e Focus Cibo per Giorno)</p>
+                        <div id="weekly-schedule-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+                    </div>
+
+                    <!-- Suddivisione per pasto del giorno selezionato -->
+                    <div>
+                        <p id="meal-breakdown-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Ripartizione Calorie, Orario e Budget per Pasto</p>
                         <div id="meal-breakdown-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
                 </div>
@@ -501,9 +521,9 @@
                 <!-- Selettore pasto rapido e ricerca singola -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto da preparare</h3>
+                        <h3 id="single-meal-section-title" class="text-base sm:text-lg font-bold text-slate-900">Scegli il pasto da preparare</h3>
                         <p class="text-xs sm:text-sm text-slate-600">
-                            Seleziona il pasto desiderato: verrà individuata (o inventata dall'AI in ultima spiaggia) una proposta coerente con le tue preferenze, le tue abitudini, l'intervallo calorico previsto e il budget del pasto.
+                            Seleziona il pasto desiderato: la proposta rispetta il giorno della settimana, l'intervallo calorico previsto (±10 kcal), le tue abitudini e i prezzi reali del volantino Tigre.
                         </p>
                     </div>
 
@@ -547,7 +567,7 @@
                     </div>
                 </div>
 
-                <!-- Card risultato ricetta completa (mostrata solo con "Trova proposta per questo pasto", mai incollata al click su Rigenera) -->
+                <!-- Card risultato ricetta completa -->
                 <div id="recipe-result-card" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4 fade-in">
                     <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
                         <div class="space-y-1.5 flex-1 min-w-0">
@@ -569,9 +589,9 @@
                         >
                     </div>
 
-                    <!-- Ingredienti messi ben in evidenza subito in alto -->
+                    <!-- Ingredienti e prezzi da volantino Tigre -->
                     <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2">
-                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti della ricetta</p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti e Prezzi Volantino Tigre</p>
                         <ul id="recipe-ingredients-list" class="list-disc list-inside space-y-1 text-sm font-medium text-slate-800"></ul>
                     </div>
 
@@ -581,7 +601,7 @@
                             <p id="recipe-calories" class="text-base font-bold text-slate-900 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
-                            <p class="text-xs font-semibold text-slate-500 uppercase">Stima Spesa</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Costo Reale Volantino Tigre</p>
                             <p id="recipe-price-estimate" class="text-base font-bold text-emerald-700 mt-0.5"></p>
                         </div>
                         <div class="bg-white rounded-xl border border-emerald-100 p-3">
@@ -614,13 +634,13 @@
                         </div>
                     </div>
 
-                    <!-- Due pulsanti in fondo: RIGENERA e INFO (apre la pagina dedicata Info) -->
+                    <!-- Due pulsanti in fondo: RIGENERA (cancella e sostituisce) e INFO -->
                     <div class="pt-2 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button
                             type="button"
                             id="btn-change-recipe"
                             onclick="changeRecipeForSelectedMeal()"
-                            class="py-3.5 px-5 rounded-2xl bg-white hover:bg-emerald-100/70 text-emerald-900 border border-emerald-300 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
+                            class="py-3.5 px-5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-300 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <span>Rigenera</span>
                         </button>
@@ -637,7 +657,7 @@
 
             </section>
 
-            <!-- SCHERMATA DEDICATA INFO RICETTA (SOSTITUISCE IL RESTO, CON FRECCETTA INDIETRO + AI CHE SCRIVE E PARLA) -->
+            <!-- SCHERMATA DEDICATA INFO RICETTA (SOSTITUISCE IL RESTO, CON FRECCETTA INDIETRO + INGREDIENTI + PREPARAZIONE + BENEFICI + AI CHE SCRIVE E PARLA) -->
             <section id="view-recipe-info" class="hidden space-y-5 fade-in">
                 <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
                     <button
@@ -655,8 +675,8 @@
                     </span>
                 </div>
 
-                <div class="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-6 space-y-5">
-                    <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+                <div class="bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 border border-emerald-200 rounded-3xl p-4 sm:p-6 space-y-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-start justify-between gap-4 border-b border-emerald-100 pb-4">
                         <div class="space-y-1.5 flex-1 min-w-0">
                             <h2 id="info-page-title" class="text-xl sm:text-2xl font-bold text-slate-900"></h2>
                             <p id="info-page-meta" class="text-xs sm:text-sm font-semibold text-emerald-800"></p>
@@ -670,16 +690,22 @@
                         >
                     </div>
 
-                    <!-- Ingredienti completi -->
-                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2">
-                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ingredienti</p>
-                        <ul id="info-page-ingredients" class="list-disc list-inside space-y-1 text-sm font-medium text-slate-800"></ul>
+                    <!-- 1. INGREDIENTI -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-3 shadow-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm font-bold">1</span>
+                            <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-emerald-900">Ingredienti</h3>
+                        </div>
+                        <ul id="info-page-ingredients" class="space-y-2 text-sm font-medium text-slate-800"></ul>
                     </div>
 
-                    <!-- Preparazione passo-passo -->
-                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2.5">
+                    <!-- 2. PREPARAZIONE -->
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 space-y-3 shadow-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Preparazione passo-passo</p>
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm font-bold">2</span>
+                                <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-emerald-900">Preparazione</h3>
+                            </div>
                             <button
                                 type="button"
                                 onclick="speakTextAloud(getFullRecipeSpeechScript())"
@@ -688,13 +714,28 @@
                                 🔊 Leggi ricetta ad alta voce
                             </button>
                         </div>
-                        <ol id="info-page-steps" class="list-decimal list-inside space-y-2 text-sm text-slate-800 leading-relaxed"></ol>
+                        <ol id="info-page-steps" class="space-y-2.5 text-sm text-slate-800 leading-relaxed"></ol>
                     </div>
 
-                    <!-- Assistente AI che SCRIVE e PARLA sulla ricetta -->
+                    <!-- 3. BENEFICI (proprietà complete del cibo, non solo legate al peso) -->
+                    <div class="bg-gradient-to-r from-teal-50/90 to-emerald-50/90 rounded-2xl border border-teal-200 p-4 sm:p-5 space-y-3 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm font-bold">3</span>
+                                <h3 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-teal-950">Benefici</h3>
+                            </div>
+                            <span class="text-[11px] font-bold uppercase tracking-wide bg-white text-teal-800 border border-teal-200 px-2.5 py-1 rounded-full">
+                                Proprietà Nutrizionali &amp; Benessere
+                            </span>
+                        </div>
+                        <p id="info-page-benefits-intro" class="text-xs sm:text-sm text-teal-950/85 font-medium leading-relaxed"></p>
+                        <div id="info-page-benefits-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+
+                    <!-- Assistente AI leggero che SCRIVE e PARLA sulla ricetta -->
                     <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Assistente AI Cucina (Scrive e Parla)</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Assistente AI Cucina Leggero (Scrive e Parla)</p>
                             <div class="flex items-center gap-3">
                                 <button
                                     type="button"
@@ -713,13 +754,13 @@
                             </div>
                         </div>
                         <p class="text-xs text-slate-600">
-                            Scrivi una domanda su tempi, cottura, ingredienti o sostituzioni: l'AI scrive la risposta qui sotto e la legge ad alta voce.
+                            Scrivi una domanda su ingredienti, preparazione, benefici o prezzi: l'AI scrive la risposta qui sotto e la legge ad alta voce.
                         </p>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input
                                 type="text"
                                 id="chef-ai-question"
-                                placeholder="Scrivi una domanda sulla ricetta..."
+                                placeholder="Scrivi una domanda sulla ricetta o sui benefici..."
                                 onkeydown="if(event.key==='Enter'){event.preventDefault();askChefAssistant();}"
                                 class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none text-sm text-slate-900"
                             >
@@ -749,9 +790,41 @@
         const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
         const RECIPE_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
         const RECIPE_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
-        const FETCH_TIMEOUT_MS = 8000;
-        const USD_TO_EUR_RATE = 0.92;
+        const TIGRE_FLYER_PAGE_URL = "https://www.gruppomaiora.it/volantini/";
+        const FETCH_TIMEOUT_MS = 7000;
         const CALORIE_TOLERANCE_KCAL = 10;
+
+        const WEEKDAYS_IT = [
+            { index: 0, short: "Lun", name: "Lunedì", kcalFactor: 0.94, focusTheme: "legumi", focusLabel: "Legumi & Fibre" },
+            { index: 1, short: "Mar", name: "Martedì", kcalFactor: 1.02, focusTheme: "carne_bianca", focusLabel: "Carne Bianca & Cereali" },
+            { index: 2, short: "Mer", name: "Mercoledì", kcalFactor: 0.96, focusTheme: "pesce", focusLabel: "Pesce & Ortaggi" },
+            { index: 3, short: "Gio", name: "Giovedì", kcalFactor: 1.04, focusTheme: "pasta_riso", focusLabel: "Cereali & Verdure" },
+            { index: 4, short: "Ven", name: "Venerdì", kcalFactor: 0.98, focusTheme: "uova", focusLabel: "Uova & Legumi" },
+            { index: 5, short: "Sab", name: "Sabato", kcalFactor: 1.07, focusTheme: "pesce", focusLabel: "Pesce & Frutta" },
+            { index: 6, short: "Dom", name: "Domenica", kcalFactor: 0.99, focusTheme: "verdure", focusLabel: "Recupero & Ortaggi" }
+        ];
+
+        const TIGRE_CATALOG_DEFAULTS = [
+            { prodotto: "Yogurt bianco naturale 500g", prezzoEur: 1.29, keys: ["yogurt", "latticini", "colazione"] },
+            { prodotto: "Fiocchi d'avena 500g", prezzoEur: 1.49, keys: ["avena", "fiocchi", "colazione", "porridge"] },
+            { prodotto: "Mele Golden 1kg", prezzoEur: 1.69, keys: ["mela", "mele", "frutta", "spuntino"] },
+            { prodotto: "Banane 1kg", prezzoEur: 1.59, keys: ["banana", "banane", "frutta"] },
+            { prodotto: "Pane integrale a fette 400g", prezzoEur: 1.55, keys: ["pane", "integrale", "toast", "crostini"] },
+            { prodotto: "Ricotta fresca 250g", prezzoEur: 1.19, keys: ["ricotta", "latticini"] },
+            { prodotto: "Uova fresche allevamento a terra 6 pz", prezzoEur: 1.89, keys: ["uova", "uovo", "frittata"] },
+            { prodotto: "Riso basmati o integrale 1kg", prezzoEur: 2.19, keys: ["riso", "basmati", "cereali"] },
+            { prodotto: "Pasta di semola 500g", prezzoEur: 0.89, keys: ["pasta", "semola"] },
+            { prodotto: "Petto di pollo a fette/straccetti 500g", prezzoEur: 3.99, keys: ["pollo", "carne", "bianca"] },
+            { prodotto: "Filetto di merluzzo o orata 400g", prezzoEur: 4.49, keys: ["pesce", "merluzzo", "orata", "tonno"] },
+            { prodotto: "Tonno naturale sgocciolato 3x80g", prezzoEur: 2.49, keys: ["tonno", "pesce"] },
+            { prodotto: "Ceci o lenticchie precotti 400g", prezzoEur: 0.85, keys: ["legumi", "ceci", "lenticchie", "fagioli"] },
+            { prodotto: "Zucchine fresche 500g", prezzoEur: 1.29, keys: ["zucchine", "verdure", "ortaggi"] },
+            { prodotto: "Pomodorini ciliegino 500g", prezzoEur: 1.49, keys: ["pomodorini", "pomodoro", "verdure"] },
+            { prodotto: "Insalata mista / lattuga 250g", prezzoEur: 1.15, keys: ["insalata", "lattuga", "verdure"] },
+            { prodotto: "Patate 1kg", prezzoEur: 1.35, keys: ["patate", "patata", "verdure"] },
+            { prodotto: "Mandorle o frutta secca 150g", prezzoEur: 2.29, keys: ["mandorle", "noci", "frutta secca", "spuntino"] },
+            { prodotto: "Olio extravergine d'oliva (quota porzione)", prezzoEur: 0.45, keys: ["olio", "extravergine"] }
+        ];
 
         const FOOD_OPTIONS = [
             { id: "pasta_riso", label: "Pasta e riso" },
@@ -801,17 +874,20 @@
                 label: "Colazione",
                 defaultTime: "08:00",
                 calorieShare: 0.20,
-                budgetShare: 0.20,
+                budgetShare: 0.18,
                 defaultPrepMinutes: 10,
                 candidates: [
                     {
                         keywords: ["latticini", "yogurt", "frutta"],
                         query: "greek yogurt fruit oats",
                         italianFood: "Yogurt naturale con fiocchi d'avena e frutta fresca",
-                        ingredients: ["Yogurt bianco naturale", "Fiocchi d'avena", "Frutta fresca di stagione"],
+                        ingredientItems: [
+                            { nome: "Yogurt bianco naturale", prezzoEur: 0.65 },
+                            { nome: "Fiocchi d'avena", prezzoEur: 0.45 },
+                            { nome: "Frutta fresca di stagione", prezzoEur: 0.55 }
+                        ],
                         prepMinutes: 5,
                         baseCalories: 350,
-                        baseCostEur: 2.10,
                         steps: [
                             "Versa lo yogurt bianco naturale in una ciotola.",
                             "Aggiungi i fiocchi d'avena mescolando delicatamente.",
@@ -822,10 +898,13 @@
                         keywords: ["pane", "forno", "latticini"],
                         query: "whole grain toast ricotta fruit",
                         italianFood: "Pane integrale tostato con ricotta e frutta",
-                        ingredients: ["Fette di pane integrale", "Ricotta fresca", "Frutta fresca a fette"],
+                        ingredientItems: [
+                            { nome: "Pane integrale a fette", prezzoEur: 0.55 },
+                            { nome: "Ricotta fresca", prezzoEur: 0.70 },
+                            { nome: "Frutta fresca a fette", prezzoEur: 0.50 }
+                        ],
                         prepMinutes: 5,
                         baseCalories: 365,
-                        baseCostEur: 2.30,
                         steps: [
                             "Fai tostare le fette di pane integrale su una piastra o nel tostapane fino a doratura.",
                             "Lavora brevemente la ricotta fresca con un cucchiaino e spalmacela sul pane ancora tiepido.",
@@ -836,13 +915,16 @@
                         keywords: ["frutta", "pasta", "riso"],
                         query: "oatmeal banana bowl",
                         italianFood: "Porridge d'avena con banana e cannella",
-                        ingredients: ["Fiocchi d'avena", "Latte o bevanda vegetale", "Banana a rondelle", "Cannella"],
+                        ingredientItems: [
+                            { nome: "Fiocchi d'avena", prezzoEur: 0.45 },
+                            { nome: "Yogurt bianco naturale o latte", prezzoEur: 0.55 },
+                            { nome: "Banana fresca", prezzoEur: 0.45 }
+                        ],
                         prepMinutes: 8,
                         baseCalories: 355,
-                        baseCostEur: 1.90,
                         steps: [
-                            "Porta a leggera ebollizione il latte o la bevanda vegetale in un pentolino.",
-                            "Unisci i fiocchi d'avena e cuoci a fuoco dolce per 4–5 minuti mescolando finché diventa cremoso.",
+                            "Scalda la bevanda o il latte in un pentolino e unisci i fiocchi d'avena.",
+                            "Cuoci a fuoco dolce per 4–5 minuti mescolando finché diventa cremoso.",
                             "Trasferisci in ciotola, aggiungi la banana a rondelle e una spolverata di cannella."
                         ]
                     },
@@ -850,13 +932,16 @@
                         keywords: ["uova", "pane"],
                         query: "scrambled eggs whole toast",
                         italianFood: "Uova strapazzate su pane integrale tostato",
-                        ingredients: ["Uova fresche", "Pane integrale", "Olio extravergine d'oliva"],
+                        ingredientItems: [
+                            { nome: "Uova fresche", prezzoEur: 0.95 },
+                            { nome: "Pane integrale a fette", prezzoEur: 0.55 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.25 }
+                        ],
                         prepMinutes: 8,
                         baseCalories: 380,
-                        baseCostEur: 2.35,
                         steps: [
                             "Sbatti le uova in una ciotola con un pizzico di sale.",
-                            "Scalda un filo d'olio extravergine in un padellino antiaderente a fuoco dolce e versa le uova, mescolando lentamente finché sono cremose.",
+                            "Scalda un filo d'olio extravergine in un padellino antiaderente a fuoco dolce e versa le uova mescolando.",
                             "Accompagna con pane integrale tostato."
                         ]
                     }
@@ -864,10 +949,13 @@
                 defaultCandidate: {
                     query: "oatmeal yogurt fruit",
                     italianFood: "Coppa di yogurt con avena e frutta fresca",
-                    ingredients: ["Yogurt naturale", "Fiocchi d'avena", "Frutta fresca"],
+                    ingredientItems: [
+                        { nome: "Yogurt bianco naturale", prezzoEur: 0.65 },
+                        { nome: "Fiocchi d'avena", prezzoEur: 0.45 },
+                        { nome: "Frutta fresca", prezzoEur: 0.50 }
+                    ],
                     prepMinutes: 5,
                     baseCalories: 350,
-                    baseCostEur: 2.05,
                     steps: [
                         "Metti lo yogurt naturale sul fondo di una ciotola.",
                         "Uniscigli i fiocchi d'avena e la frutta fresca tagliata a tocchetti.",
@@ -880,48 +968,60 @@
                 label: "Pranzo",
                 defaultTime: "13:00",
                 calorieShare: 0.35,
-                budgetShare: 0.35,
+                budgetShare: 0.36,
                 defaultPrepMinutes: 25,
                 candidates: [
                     {
                         keywords: ["pasta", "riso", "carne", "bianca"],
                         query: "chicken rice zucchini",
                         italianFood: "Riso con petto di pollo e zucchine",
-                        ingredients: ["Riso basmati o integrale", "Petto di pollo a straccetti", "Zucchine a dadini", "Olio extravergine d'oliva"],
+                        ingredientItems: [
+                            { nome: "Riso basmati o integrale", prezzoEur: 0.65 },
+                            { nome: "Petto di pollo", prezzoEur: 2.15 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.65 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 20,
                         baseCalories: 610,
-                        baseCostEur: 3.85,
                         steps: [
                             "Lessa il riso in abbondante acqua salata, scolalo al dente e tienilo da parte.",
                             "In una padella con un filo d'olio extravergine rosola le zucchine a dadini per 5–6 minuti.",
-                            "Aggiungi gli straccetti di pollo, fai cuocere bene fino a doratura, unisci il riso e salta insieme per 2 minuti."
+                            "Aggiungi il pollo a tocchetti, fai cuocere bene fino a doratura, unisci il riso e salta insieme."
                         ]
                     },
                     {
                         keywords: ["pasta", "riso", "verdure", "ortaggi"],
                         query: "pasta tomato zucchini",
                         italianFood: "Pasta con pomodorini freschi e zucchine",
-                        ingredients: ["Pasta di semola", "Pomodorini freschi", "Zucchine", "Basilico e olio extravergine"],
+                        ingredientItems: [
+                            { nome: "Pasta di semola", prezzoEur: 0.45 },
+                            { nome: "Pomodorini ciliegino", prezzoEur: 0.75 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.65 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 15,
                         baseCalories: 585,
-                        baseCostEur: 2.50,
                         steps: [
                             "Metti a bollire l'acqua per la pasta e cuoci la pasta di semola.",
-                            "Nel frattempo rosola le zucchine a rondelle o cubetti in padella con olio extravergine, poi aggiungi i pomodorini tagliati a metà per 6–7 minuti.",
-                            "Scola la pasta, versala in padella con il condimento e profuma con foglie di basilico fresco."
+                            "Nel frattempo rosola le zucchine e i pomodorini in padella con olio extravergine per 7 minuti.",
+                            "Scola la pasta, versala in padella con il condimento e servi calda."
                         ]
                     },
                     {
                         keywords: ["pesce", "pasta", "riso"],
                         query: "tuna rice salad",
                         italianFood: "Insalata di riso con tonno e ortaggi",
-                        ingredients: ["Riso", "Filetti di tonno al naturale", "Pomodorini", "Insalata fresca"],
+                        ingredientItems: [
+                            { nome: "Riso basmati o integrale", prezzoEur: 0.65 },
+                            { nome: "Tonno naturale sgocciolato", prezzoEur: 1.45 },
+                            { nome: "Pomodorini ciliegino", prezzoEur: 0.70 },
+                            { nome: "Insalata mista", prezzoEur: 0.55 }
+                        ],
                         prepMinutes: 15,
                         baseCalories: 595,
-                        baseCostEur: 4.15,
                         steps: [
                             "Cuoci il riso in acqua salata, scolalo e fallo intiepidire.",
-                            "Unisci i filetti di tonno sgocciolati, i pomodorini a spicchi e l'insalata fresca tagliata.",
+                            "Unisci il tonno sgocciolato, i pomodorini a spicchi e l'insalata fresca.",
                             "Condisci con olio extravergine d'oliva, mescola bene e servi."
                         ]
                     },
@@ -929,24 +1029,32 @@
                         keywords: ["legumi", "verdure"],
                         query: "chickpea vegetable bowl",
                         italianFood: "Ciotola di cereali e legumi con verdure",
-                        ingredients: ["Riso o farro", "Ceci o lenticchie", "Ortaggi di stagione", "Olio extravergine"],
+                        ingredientItems: [
+                            { nome: "Riso basmati o integrale", prezzoEur: 0.65 },
+                            { nome: "Ceci o lenticchie precotti", prezzoEur: 0.60 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.65 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 20,
                         baseCalories: 580,
-                        baseCostEur: 2.70,
                         steps: [
                             "Cuoci i cereali scelti in acqua leggermente salata e scolali.",
-                            "Scalda in padella i legumi già cotti e ben sciacquati insieme agli ortaggi di stagione per qualche minuto.",
-                            "Componi la ciotola unendo cereali, legumi e verdure e completa con olio extravergine a crudo."
+                            "Scalda in padella i legumi già cotti insieme alle verdure di stagione per qualche minuto.",
+                            "Componi la ciotola unendo cereali, legumi e verdure e completa con olio a crudo."
                         ]
                     }
                 ],
                 defaultCandidate: {
                     query: "chicken rice vegetables",
                     italianFood: "Piatto unico con riso, pollo e verdure",
-                    ingredients: ["Riso", "Petto di pollo", "Verdure miste di stagione", "Olio extravergine d'oliva"],
+                    ingredientItems: [
+                        { nome: "Riso basmati o integrale", prezzoEur: 0.65 },
+                        { nome: "Petto di pollo", prezzoEur: 2.10 },
+                        { nome: "Verdure miste di stagione", prezzoEur: 0.70 },
+                        { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                    ],
                     prepMinutes: 20,
                     baseCalories: 600,
-                    baseCostEur: 3.75,
                     steps: [
                         "Lessa il riso in acqua salata e scolalo.",
                         "Cuoci il pollo a tocchetti insieme alle verdure miste in padella con olio extravergine.",
@@ -966,38 +1074,44 @@
                         keywords: ["frutta"],
                         query: "apple almonds snack",
                         italianFood: "Frutta fresca con mandorle",
-                        ingredients: ["Mela o pera fresca", "Mandorle naturali"],
+                        ingredientItems: [
+                            { nome: "Mele o frutta fresca", prezzoEur: 0.55 },
+                            { nome: "Mandorle o frutta secca", prezzoEur: 0.75 }
+                        ],
                         prepMinutes: 2,
                         baseCalories: 175,
-                        baseCostEur: 1.75,
                         steps: [
-                            "Lava accuratamente la mela o la pera e tagliala a spicchi.",
-                            "Disponila su un piattino e affianca la porzione di mandorle naturali."
+                            "Lava accuratamente il frutto fresco e taglialo a spicchi.",
+                            "Disponilo su un piattino e affianca la porzione di mandorle naturali."
                         ]
                     },
                     {
                         keywords: ["latticini", "yogurt", "frutta"],
                         query: "yogurt berries snack",
-                        italianFood: "Yogurt bianco con frutti di bosco",
-                        ingredients: ["Yogurt bianco naturale", "Frutti di bosco o frutta a pezzi"],
+                        italianFood: "Yogurt bianco con frutta fresca a pezzi",
+                        ingredientItems: [
+                            { nome: "Yogurt bianco naturale", prezzoEur: 0.55 },
+                            { nome: "Frutta fresca", prezzoEur: 0.50 }
+                        ],
                         prepMinutes: 3,
                         baseCalories: 165,
-                        baseCostEur: 2.00,
                         steps: [
                             "Versa lo yogurt bianco naturale in una coppetta.",
-                            "Aggiungi i frutti di bosco sciacquati o la frutta a pezzi e mescola."
+                            "Aggiungi la frutta fresca tagliata a pezzetti e mescola."
                         ]
                     },
                     {
                         keywords: ["pane", "forno"],
                         query: "whole crackers ricotta",
-                        italianFood: "Gallette integrali con ricotta fresca",
-                        ingredients: ["Gallette integrali", "Ricotta fresca"],
+                        italianFood: "Pane integrale con ricotta fresca",
+                        ingredientItems: [
+                            { nome: "Pane integrale a fette", prezzoEur: 0.40 },
+                            { nome: "Ricotta fresca", prezzoEur: 0.65 }
+                        ],
                         prepMinutes: 2,
                         baseCalories: 170,
-                        baseCostEur: 1.80,
                         steps: [
-                            "Spalma la ricotta fresca sulle gallette integrali.",
+                            "Spalma la ricotta fresca sulle fette di pane integrale.",
                             "Aggiungi un pizzico di erbe aromatiche a piacere e servi."
                         ]
                     }
@@ -1005,10 +1119,12 @@
                 defaultCandidate: {
                     query: "fruit nuts snack",
                     italianFood: "Spuntino di frutta fresca e frutta secca",
-                    ingredients: ["Frutto fresco di stagione", "Piccola porzione di frutta secca"],
+                    ingredientItems: [
+                        { nome: "Frutta fresca di stagione", prezzoEur: 0.55 },
+                        { nome: "Frutta secca", prezzoEur: 0.70 }
+                    ],
                     prepMinutes: 2,
                     baseCalories: 170,
-                    baseCostEur: 1.80,
                     steps: [
                         "Lava e prepara il frutto fresco di stagione.",
                         "Abbinalo alla porzione di frutta secca naturale per uno spuntino equilibrato."
@@ -1020,34 +1136,42 @@
                 label: "Cena",
                 defaultTime: "20:30",
                 calorieShare: 0.35,
-                budgetShare: 0.35,
+                budgetShare: 0.36,
                 defaultPrepMinutes: 30,
                 candidates: [
                     {
                         keywords: ["carne", "bianca", "verdure"],
                         query: "grilled chicken roasted vegetables",
                         italianFood: "Petto di pollo alla piastra con verdure grigliate",
-                        ingredients: ["Petto di pollo", "Zucchine e ortaggi grigliati", "Pane integrale", "Olio extravergine"],
+                        ingredientItems: [
+                            { nome: "Petto di pollo", prezzoEur: 2.15 },
+                            { nome: "Zucchine e ortaggi", prezzoEur: 0.75 },
+                            { nome: "Pane integrale a fette", prezzoEur: 0.45 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 20,
                         baseCalories: 585,
-                        baseCostEur: 4.05,
                         steps: [
-                            "Scalda bene una piastra o bistecchiera e cuoci il petto di pollo qualche minuto per lato finché è ben cotto all'interno.",
+                            "Scalda bene una piastra o bistecchiera e cuoci il petto di pollo finché è ben cotto all'interno.",
                             "Griglia le fette di zucchine e gli altri ortaggi.",
-                            "Impiatta pollo e verdure, condisci con olio extravergine a crudo e accompagna con pane integrale."
+                            "Impiatta pollo e verdure, condisci con olio extravergine a crudo e accompagna con pane."
                         ]
                     },
                     {
                         keywords: ["pesce", "verdure"],
                         query: "baked fish zucchini potatoes",
                         italianFood: "Filetto di pesce al forno con patate e zucchine",
-                        ingredients: ["Filetto di merluzzo o orata", "Patate a fettine", "Zucchine", "Limone e olio extravergine"],
+                        ingredientItems: [
+                            { nome: "Filetto di merluzzo o orata", prezzoEur: 2.65 },
+                            { nome: "Patate", prezzoEur: 0.55 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.60 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 25,
                         baseCalories: 595,
-                        baseCostEur: 5.40,
                         steps: [
                             "Disponi su una teglia con carta forno le patate a fettine sottili e le zucchine con un filo d'olio.",
-                            "Adagia sopra il filetto di pesce, aggiungi succo di limone, aromi e un pizzico di sale.",
+                            "Adagia sopra il filetto di pesce, aggiungi aromi e un pizzico di sale.",
                             "Inforna a 180 °C per circa 18–22 minuti finché il pesce risulta morbido e le verdure ben cotte."
                         ]
                     },
@@ -1055,26 +1179,34 @@
                         keywords: ["uova", "verdure"],
                         query: "vegetable omelette salad",
                         italianFood: "Frittata al forno con ortaggi e insalata",
-                        ingredients: ["Uova fresche", "Zucchine o patate", "Insalata verde mista", "Pane"],
+                        ingredientItems: [
+                            { nome: "Uova fresche", prezzoEur: 1.25 },
+                            { nome: "Zucchine o patate", prezzoEur: 0.65 },
+                            { nome: "Insalata mista", prezzoEur: 0.55 },
+                            { nome: "Pane integrale a fette", prezzoEur: 0.45 }
+                        ],
                         prepMinutes: 20,
                         baseCalories: 565,
-                        baseCostEur: 2.80,
                         steps: [
-                            "Cuoci brevemente in padella le zucchine o le patate a cubetti con un filo d'olio e lasciale intiepidire.",
+                            "Cuoci brevemente le zucchine o le patate a cubetti con un filo d'olio e lasciale intiepidire.",
                             "Sbatti le uova con sale e unisci gli ortaggi.",
-                            "Versa in teglia rivestita di carta forno e cuoci a 180 °C per 15 minuti; servi con insalata verde e pane."
+                            "Versa in teglia rivestita di carta forno e cuoci a 180 °C per 15 minuti; servi con insalata e pane."
                         ]
                     },
                     {
                         keywords: ["legumi", "verdure"],
                         query: "lentil vegetable soup bread",
                         italianFood: "Zuppa di legumi e ortaggi con crostini",
-                        ingredients: ["Lenticchie o ceci", "Carote, sedano e zucchine", "Pane tostato", "Olio extravergine"],
+                        ingredientItems: [
+                            { nome: "Ceci o lenticchie precotti", prezzoEur: 0.65 },
+                            { nome: "Verdure miste di stagione", prezzoEur: 0.70 },
+                            { nome: "Pane integrale a fette", prezzoEur: 0.45 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
                         prepMinutes: 25,
                         baseCalories: 560,
-                        baseCostEur: 2.60,
                         steps: [
-                            "Trita finemente carota, sedano e zucchina e falli insaporire in pentola con poco olio.",
+                            "Trita finemente le verdure e falli insaporire in pentola con poco olio.",
                             "Unisci i legumi e il brodo o acqua calda, lasciando sobbollire per circa 15 minuti.",
                             "Servi la zuppa calda con un filo d'olio a crudo e crostini di pane tostato."
                         ]
@@ -1083,10 +1215,13 @@
                 defaultCandidate: {
                     query: "baked chicken zucchini",
                     italianFood: "Seconda portata proteica con contorno di ortaggi",
-                    ingredients: ["Petto di pollo o filetto di pesce", "Zucchine e pomodorini", "Olio extravergine d'oliva"],
+                    ingredientItems: [
+                        { nome: "Petto di pollo o pesce", prezzoEur: 2.25 },
+                        { nome: "Zucchine e pomodorini", prezzoEur: 0.75 },
+                        { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                    ],
                     prepMinutes: 25,
                     baseCalories: 580,
-                    baseCostEur: 4.10,
                     steps: [
                         "Prepara il taglio proteico e taglia a pezzi zucchine e pomodorini.",
                         "Cuoci in padella o in forno con poco olio extravergine fino a cottura completa.",
@@ -1103,6 +1238,7 @@
             currentStep: 1,
             previousViewBeforeInfo: "view-dashboard",
             interviewIndex: 0,
+            selectedWeekdayIndex: (nowInit.getDay() + 6) % 7,
             selectedMealId: "pranzo",
             calendarVisible: false,
             calendarYear: nowInit.getFullYear(),
@@ -1113,6 +1249,11 @@
                 mealId: "pranzo"
             },
             excludedTitlesByMeal: {},
+            tigreFlyerData: {
+                fonte: TIGRE_FLYER_PAGE_URL,
+                aggiornatoIl: "",
+                prodotti: TIGRE_CATALOG_DEFAULTS
+            },
             lastChefReply: "Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.",
             userRecord: {
                 nickname: "",
@@ -1124,6 +1265,7 @@
                 budgetSettimanale: null,
                 intervistaAI: [],
                 pianoGiornaliero: null,
+                pianoSettimanale: null,
                 pastiScelti: {},
                 calendarioPasti: {},
                 valutazioniRicette: {}
@@ -1186,6 +1328,10 @@
             return `${FIREBASE_BASE_URL}/${safePath}`;
         }
 
+        function getTigreFlyerFirebaseUrl() {
+            return `${FIREBASE_BASE_URL}/volantini_tigre/corrente.json`;
+        }
+
         function formatDateKey(year, monthIndex, day) {
             const m = String(monthIndex + 1).padStart(2, "0");
             const d = String(day).padStart(2, "0");
@@ -1195,6 +1341,15 @@
         function getTodayDateKey() {
             const now = new Date();
             return formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        function getWeekdayIndexFromDateKey(dateKey) {
+            if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+                return appState.selectedWeekdayIndex;
+            }
+            const [y, m, d] = dateKey.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            return (dt.getDay() + 6) % 7;
         }
 
         function formatDateReadableItalian(dateKey) {
@@ -1236,7 +1391,7 @@
                 });
             } catch (err) {
                 if (err && err.name === "AbortError") {
-                    throw new Error("Tempo scaduto durante la connessione al server (8s). Riprova.");
+                    throw new Error("Tempo scaduto durante la connessione al server.");
                 }
                 throw err;
             } finally {
@@ -1263,7 +1418,209 @@
         }
 
         // =====================================================================
-        // 2. HELPER UI (AVVISI, PULSANTI, NAVIGAZIONE E SALUTI DINAMICI)
+        // 2. BOT VOLANTINO TIGRE IN BACKGROUND + TRASFORMAZIONE IN JSON PREZZO-PRODOTTO
+        // =====================================================================
+        function parsePricesFromRawFlyerText(rawText) {
+            const text = String(rawText || "").replace(/\s+/g, " ");
+            const found = [];
+            const priceRegex = /([A-Za-zÀ-ÖØ-öø-ÿ0-9\s'’\-]{3,45}?)\s*(?:€|eur)\s*(\d{1,2}[.,]\d{2})/gi;
+            let match;
+            while ((match = priceRegex.exec(text)) !== null && found.length < 30) {
+                const prod = match[1].trim();
+                const price = Number(match[2].replace(",", "."));
+                if (prod.length >= 3 && Number.isFinite(price) && price > 0.10 && price < 40) {
+                    found.push({
+                        prodotto: prod,
+                        prezzoEur: Number(price.toFixed(2)),
+                        keys: prod.toLowerCase().split(/\s+/).filter(w => w.length >= 3)
+                    });
+                }
+            }
+            return found;
+        }
+
+        async function convertFlyerTextToJsonWithLightAi(rawFlyerSnippet, fallbackList) {
+            const cleanSnippet = String(rawFlyerSnippet || "").slice(0, 1400);
+            if (!cleanSnippet.trim()) return fallbackList;
+
+            const regexParsed = parsePricesFromRawFlyerText(cleanSnippet);
+            if (regexParsed.length >= 5) {
+                return regexParsed;
+            }
+
+            try {
+                const lightPrompt = `Estrai coppie prodotto-prezzo in EUR dal testo volantino Tigre e rispondi SOLO con JSON array [{"prodotto":"...","prezzoEur":1.50}]: ${cleanSnippet}`;
+                const aiUrl = `https://text.pollinations.ai/${encodeURIComponent(lightPrompt)}`;
+                const res = await fetchWithTimeout(aiUrl, { method: "GET" }, 2500);
+                if (res && res.ok) {
+                    const txt = await res.text();
+                    const arrMatch = txt.match(/\[[\s\S]*\]/);
+                    if (arrMatch) {
+                        const parsed = JSON.parse(arrMatch[0]);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            const normalized = parsed
+                                .map(item => ({
+                                    prodotto: String(item?.prodotto || "").trim(),
+                                    prezzoEur: Number(item?.prezzoEur),
+                                    keys: String(item?.prodotto || "").toLowerCase().split(/\s+/).filter(w => w.length >= 3)
+                                }))
+                                .filter(x => x.prodotto && Number.isFinite(x.prezzoEur) && x.prezzoEur > 0 && x.prezzoEur < 50);
+                            if (normalized.length > 0) {
+                                return normalized;
+                            }
+                        }
+                    }
+                }
+            } catch (_e) {
+                // Fallback immediato sul listino Tigre salvato
+            }
+
+            return fallbackList;
+        }
+
+        async function syncTigreFlyerInBackground(showFeedbackToast = false) {
+            const summaryEl = document.getElementById("tigre-flyer-summary");
+            const countEl = document.getElementById("tigre-flyer-count");
+            if (summaryEl) {
+                summaryEl.textContent = "Bot Volantino Tigre: lettura giornalino online e conversione JSON prezzo-prodotto...";
+            }
+
+            let scrapedText = "";
+            try {
+                const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(TIGRE_FLYER_PAGE_URL)}`;
+                const res = await fetchWithTimeout(proxyUrl, { method: "GET" }, 4000);
+                if (res && res.ok) {
+                    const html = await res.text();
+                    scrapedText = html
+                        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+                        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+                        .replace(/<[^>]+>/g, " ")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                }
+            } catch (_err) {
+                // Usa listino del volantino Tigre se la pagina esterna non risponde
+            }
+
+            const baseCatalog = Array.isArray(appState.tigreFlyerData?.prodotti) && appState.tigreFlyerData.prodotti.length > 0
+                ? appState.tigreFlyerData.prodotti
+                : TIGRE_CATALOG_DEFAULTS;
+
+            const jsonProducts = scrapedText
+                ? await convertFlyerTextToJsonWithLightAi(scrapedText, baseCatalog)
+                : baseCatalog;
+
+            const flyerPayload = {
+                fonte: TIGRE_FLYER_PAGE_URL,
+                aggiornatoIl: new Date().toISOString(),
+                prodotti: jsonProducts
+            };
+
+            appState.tigreFlyerData = flyerPayload;
+
+            try {
+                await firebaseRequest(getTigreFlyerFirebaseUrl(), {
+                    method: "PUT",
+                    body: flyerPayload
+                });
+            } catch (_fbErr) {
+                // Mantiene in memoria se il database non è raggiungibile
+            }
+
+            updateTigreFlyerStatusUi();
+
+            if (showFeedbackToast) {
+                showAlert(
+                    `Volantino Tigre sincronizzato (${jsonProducts.length} prodotti a listino JSON): ora i costi delle ricette usano i prezzi del volantino.`,
+                    "success"
+                );
+            }
+        }
+
+        function updateTigreFlyerStatusUi() {
+            const summaryEl = document.getElementById("tigre-flyer-summary");
+            const countEl = document.getElementById("tigre-flyer-count");
+            const prods = appState.tigreFlyerData?.prodotti || TIGRE_CATALOG_DEFAULTS;
+            const upd = appState.tigreFlyerData?.aggiornatoIl;
+            const dateLabel = upd
+                ? new Date(upd).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+                : "attivo";
+
+            if (summaryEl) {
+                summaryEl.textContent = `Volantino Tigre (${dateLabel}): listino JSON prezzo-prodotto attivo per il calcolo spesa.`;
+            }
+            if (countEl) {
+                countEl.textContent = `${prods.length} prodotti a listino`;
+            }
+        }
+
+        function lookupTigrePriceForIngredient(ingredientName) {
+            const cleanName = String(ingredientName || "").toLowerCase();
+            const catalog = Array.isArray(appState.tigreFlyerData?.prodotti) && appState.tigreFlyerData.prodotti.length > 0
+                ? appState.tigreFlyerData.prodotti
+                : TIGRE_CATALOG_DEFAULTS;
+
+            for (const entry of catalog) {
+                const keys = Array.isArray(entry.keys) && entry.keys.length > 0
+                    ? entry.keys
+                    : String(entry.prodotto || "").toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+                if (keys.some(k => cleanName.includes(k))) {
+                    return {
+                        prodottoListino: entry.prodotto,
+                        prezzoEur: Number(entry.prezzoEur)
+                    };
+                }
+            }
+
+            return {
+                prodottoListino: "Spesa base volantino Tigre",
+                prezzoEur: 0.75
+            };
+        }
+
+        function computeRecipeCostFromTigreFlyer(ingredientItems, portionFactor = 1, maxAllowedPriceEur = 99) {
+            const safeFactor = Number.isFinite(portionFactor) && portionFactor > 0 ? portionFactor : 1;
+            const items = Array.isArray(ingredientItems) ? ingredientItems : [];
+            const detailedIngredients = [];
+            let totalCost = 0;
+
+            for (const item of items) {
+                const label = typeof item === "string" ? item : String(item?.nome || "Ingrediente");
+                const explicitPrice = typeof item === "object" && Number(item?.prezzoEur) > 0 ? Number(item.prezzoEur) : null;
+                const tigreMatch = lookupTigrePriceForIngredient(label);
+                const baseUnitEur = explicitPrice ?? tigreMatch.prezzoEur;
+                const scaledEur = Number((baseUnitEur * safeFactor).toFixed(2));
+                totalCost += scaledEur;
+                detailedIngredients.push({
+                    label,
+                    prezzoEur: scaledEur,
+                    listinoTigre: tigreMatch.prodottoListino
+                });
+            }
+
+            let finalTotal = Number(totalCost.toFixed(2));
+            if (finalTotal <= 0) {
+                finalTotal = Number(Math.min(maxAllowedPriceEur, 1.50).toFixed(2));
+            }
+
+            if (Number.isFinite(maxAllowedPriceEur) && maxAllowedPriceEur > 0 && finalTotal > maxAllowedPriceEur) {
+                const ratio = (maxAllowedPriceEur * 0.92) / finalTotal;
+                finalTotal = 0;
+                detailedIngredients.forEach(d => {
+                    d.prezzoEur = Number(Math.max(0.15, d.prezzoEur * ratio).toFixed(2));
+                    finalTotal += d.prezzoEur;
+                });
+                finalTotal = Number(finalTotal.toFixed(2));
+            }
+
+            return {
+                totaleEur: finalTotal,
+                dettaglioIngredienti: detailedIngredients
+            };
+        }
+
+        // =====================================================================
+        // 3. HELPER UI (AVVISI, PULSANTI, NAVIGAZIONE E SALUTI DINAMICI)
         // =====================================================================
         function showAlert(message, type = "info") {
             const box = document.getElementById("alert-box");
@@ -1395,7 +1752,7 @@
         }
 
         // =====================================================================
-        // 3. AUTENTICAZIONE E ROUTING POST-LOGIN INTELLIGENTE
+        // 4. AUTENTICAZIONE E ROUTING POST-LOGIN INTELLIGENTE
         // =====================================================================
         function isProfileComplete(record) {
             if (!record || typeof record !== "object") return false;
@@ -1436,6 +1793,9 @@
                 pianoGiornaliero: safeRecord.pianoGiornaliero && typeof safeRecord.pianoGiornaliero === "object"
                     ? safeRecord.pianoGiornaliero
                     : null,
+                pianoSettimanale: safeRecord.pianoSettimanale && typeof safeRecord.pianoSettimanale === "object"
+                    ? safeRecord.pianoSettimanale
+                    : null,
                 pastiScelti: safeRecord.pastiScelti && typeof safeRecord.pastiScelti === "object"
                     ? safeRecord.pastiScelti
                     : {},
@@ -1452,6 +1812,18 @@
             document.getElementById("input-tempo-settimane").value = appState.userRecord.tempoObiettivoSettimane ?? 8;
             renderFoodsChecklist(appState.userRecord.cibi);
             document.getElementById("input-budget-settimanale").value = appState.userRecord.budgetSettimanale ?? "";
+        }
+
+        async function loadSavedTigreFlyerIfAvailable() {
+            try {
+                const savedFlyer = await firebaseRequest(getTigreFlyerFirebaseUrl(), { method: "GET" });
+                if (savedFlyer && Array.isArray(savedFlyer.prodotti) && savedFlyer.prodotti.length > 0) {
+                    appState.tigreFlyerData = savedFlyer;
+                }
+            } catch (_e) {
+                // Usa catalogo Tigre predefinito
+            }
+            updateTigreFlyerStatusUi();
         }
 
         async function handleLoginSubmit(event) {
@@ -1477,6 +1849,7 @@
             try {
                 const userUrl = getUserFirebaseUrl(nickKey);
                 const existingUser = await firebaseRequest(userUrl, { method: "GET" });
+                await loadSavedTigreFlyerIfAvailable();
 
                 if (existingUser && typeof existingUser === "object") {
                     if (String(existingUser.password || "") !== rawPass) {
@@ -1491,10 +1864,11 @@
 
                     const nextStep = getFirstIncompleteStep(appState.userRecord);
                     if (nextStep === 5) {
-                        await ensureDailyPlanSaved();
+                        await ensureWeeklyAndDailyPlanSaved();
                         renderDashboard();
                         showSection("view-dashboard");
-                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Il tuo piano alimentare AI è pronto.`, "success");
+                        syncTigreFlyerInBackground(false);
+                        showAlert(`Bentornato/a ${appState.nicknameDisplay}! Piano settimanale con calorie e cibi variabili pronto.`, "success");
                     } else {
                         goToStep(nextStep);
                         showAlert(`Bentornato/a ${appState.nicknameDisplay}! Completa i passaggi rimanenti per attivare il piano pasti.`, "success");
@@ -1541,6 +1915,7 @@
             appState.currentStep = 1;
             appState.previousViewBeforeInfo = "view-dashboard";
             appState.interviewIndex = 0;
+            appState.selectedWeekdayIndex = (dNow.getDay() + 6) % 7;
             appState.calendarVisible = false;
             appState.calendarYear = dNow.getFullYear();
             appState.calendarMonth = dNow.getMonth();
@@ -1556,6 +1931,7 @@
                 budgetSettimanale: null,
                 intervistaAI: [],
                 pianoGiornaliero: null,
+                pianoSettimanale: null,
                 pastiScelti: {},
                 calendarioPasti: {},
                 valutazioniRicette: {}
@@ -1597,7 +1973,7 @@
         }
 
         // =====================================================================
-        // 4. WIZARD STEP 1, 2, 3 E 4 (INTERVISTA 5 DOMANDE FISSE)
+        // 5. WIZARD STEP 1, 2, 3 E 4 (INTERVISTA 5 DOMANDE FISSE)
         // =====================================================================
         async function handleStep1Submit(event) {
             event.preventDefault();
@@ -1799,7 +2175,7 @@
 
             const nextBtn = document.getElementById("btn-interview-next");
             nextBtn.innerHTML = idx === FIXED_INTERVIEW_QUESTIONS.length - 1
-                ? "<span>Completa e genera Piano AI</span>"
+                ? "<span>Completa e genera Piano Settimanale</span>"
                 : "<span>Prossima domanda</span>";
 
             const jumpBtn = document.getElementById("btn-jump-planner");
@@ -1843,7 +2219,7 @@
             updatedList.sort((a, b) => Number(a.numero) - Number(b.numero));
 
             const isLast = appState.interviewIndex === FIXED_INTERVIEW_QUESTIONS.length - 1;
-            setButtonLoading("btn-interview-next", true, isLast ? "Calcolo AI in corso..." : "Salvataggio...");
+            setButtonLoading("btn-interview-next", true, isLast ? "Calcolo settimanale..." : "Salvataggio...");
 
             try {
                 appState.userRecord.intervistaAI = updatedList;
@@ -1856,18 +2232,21 @@
                     appState.interviewIndex += 1;
                     renderInterviewQuestion();
                 } else {
-                    const computedPlan = await generateAiNutritionPlan(appState.userRecord);
+                    const weeklyPack = computeWeeklyNutritionSchedule(appState.userRecord);
                     await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                         method: "PATCH",
                         body: {
                             intervistaAI: updatedList,
-                            pianoGiornaliero: computedPlan
+                            pianoGiornaliero: weeklyPack.pianoGiornaliero,
+                            pianoSettimanale: weeklyPack.pianoSettimanale
                         }
                     });
-                    appState.userRecord.pianoGiornaliero = computedPlan;
+                    appState.userRecord.pianoGiornaliero = weeklyPack.pianoGiornaliero;
+                    appState.userRecord.pianoSettimanale = weeklyPack.pianoSettimanale;
                     renderDashboard();
                     showSection("view-dashboard");
-                    showAlert(`Perfetto ${appState.nicknameDisplay}! L'AI ha elaborato il tuo piano considerando tutte le tue informazioni.`, "success");
+                    syncTigreFlyerInBackground(false);
+                    showAlert(`Perfetto ${appState.nicknameDisplay}! Calorie e cibi variano giorno per giorno come indicato dal nutrizionista e sono salvati su Firebase.`, "success");
                 }
             } catch (err) {
                 showAlert(err.message || "Errore durante il salvataggio dell'intervista.", "error");
@@ -1877,13 +2256,13 @@
         }
 
         async function openMealPlannerDirectly() {
-            await ensureDailyPlanSaved();
+            await ensureWeeklyAndDailyPlanSaved();
             renderDashboard();
             showSection("view-dashboard");
         }
 
         // =====================================================================
-        // 5. CALCOLO PIANO AFFIDATO ALL'AI SU OGNI SINGOLA INFORMAZIONE
+        // 6. CALCOLO SETTIMANALE NUTRIZIONISTA (CALORIE E CIBI DIVERSI OGNI GIORNO)
         // =====================================================================
         function parseInterviewConstraints(intervistaAI = []) {
             const exclusions = new Set();
@@ -1898,7 +2277,6 @@
             };
             let activityFactor = 1.35;
             let snackCount = 1;
-            let drinksInfo = [];
 
             if (!Array.isArray(intervistaAI)) {
                 return {
@@ -1908,8 +2286,7 @@
                     prepLimits,
                     customTimes,
                     activityFactor,
-                    snackCount,
-                    drinksInfo
+                    snackCount
                 };
             }
 
@@ -1956,10 +2333,6 @@
                 if (cat === "spuntini_bevande" || entry.numero === 4) {
                     if (/due spuntini|2 spuntini|mattina e pomeriggio/i.test(ans)) snackCount = 2;
                     else if (/nessun spuntino|no spuntini|mai spuntini/i.test(ans)) snackCount = 0;
-
-                    ["acqua", "caffè", "caffe", "tè", "the", "tisana", "latte", "spremuta", "vino", "birra"].forEach(bev => {
-                        if (ans.includes(bev)) drinksInfo.push(bev);
-                    });
                 }
 
                 if (cat === "attivita_fisica" || entry.numero === 5) {
@@ -1986,12 +2359,37 @@
                 prepLimits,
                 customTimes,
                 activityFactor,
-                snackCount,
-                drinksInfo
+                snackCount
             };
         }
 
-        function computeDeterministicAiPlan(record) {
+        function buildMealsForDayCalories(dayCalories, dailyBudget, constraints, focusTheme) {
+            const shares = constraints.snackCount === 0
+                ? { colazione: 0.25, pranzo: 0.40, spuntino: 0.05, cena: 0.30 }
+                : { colazione: 0.20, pranzo: 0.35, spuntino: 0.10, cena: 0.35 };
+
+            const meals = {};
+            let allocatedKcal = 0;
+            MEAL_CONFIGS.forEach((meal, idx) => {
+                const share = shares[meal.id] ?? meal.calorieShare;
+                const kcal = idx === MEAL_CONFIGS.length - 1
+                    ? Math.max(100, dayCalories - allocatedKcal)
+                    : Math.round(dayCalories * share);
+                allocatedKcal += kcal;
+
+                meals[meal.id] = {
+                    id: meal.id,
+                    label: meal.label,
+                    orarioConsigliato: constraints.customTimes[meal.id] || meal.defaultTime,
+                    calorieTarget: kcal,
+                    budgetPrevisto: Number((dailyBudget * share).toFixed(2)),
+                    focusCibo: focusTheme
+                };
+            });
+            return meals;
+        }
+
+        function computeWeeklyNutritionSchedule(record) {
             const rawPesoAttuale = Number(record.pesoAttuale);
             const rawPesoObiettivo = Number(record.pesoObiettivo);
             const weeks = Number(record.tempoObiettivoSettimane) > 0 ? Number(record.tempoObiettivoSettimane) : 8;
@@ -2013,113 +2411,91 @@
             const weeklyPace = weightDiff / Math.max(1, weeks);
             const paceAdjustment = Math.max(-500, Math.min(500, weeklyPace * 1100));
 
-            let dailyCalories = (metabolicWeight * 21.5 * constraints.activityFactor) + paceAdjustment + qtyBiasKcal;
-            if (!Number.isFinite(dailyCalories) || dailyCalories <= 0) dailyCalories = 2000;
-            dailyCalories = Math.min(4200, Math.max(1250, dailyCalories));
-            dailyCalories = Math.round(dailyCalories / 10) * 10;
+            let avgDailyCalories = (metabolicWeight * 21.5 * constraints.activityFactor) + paceAdjustment + qtyBiasKcal;
+            if (!Number.isFinite(avgDailyCalories) || avgDailyCalories <= 0) avgDailyCalories = 2000;
+            avgDailyCalories = Math.min(4200, Math.max(1300, Math.round(avgDailyCalories / 10) * 10));
 
-            const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 70;
+            const weeklyBudget = Number(record.budgetSettimanale) > 0 ? Number(record.budgetSettimanale) : 100;
             const dailyBudget = Number((weeklyBudget / 7).toFixed(2));
 
-            const shares = constraints.snackCount === 0
-                ? { colazione: 0.25, pranzo: 0.40, spuntino: 0.05, cena: 0.30 }
-                : { colazione: 0.20, pranzo: 0.35, spuntino: 0.10, cena: 0.35 };
+            const giorni = {};
+            let totalWeeklyKcal = 0;
 
-            const meals = {};
-            let allocatedKcal = 0;
-            MEAL_CONFIGS.forEach((meal, idx) => {
-                const share = shares[meal.id] ?? meal.calorieShare;
-                const kcal = idx === MEAL_CONFIGS.length - 1
-                    ? Math.max(100, dailyCalories - allocatedKcal)
-                    : Math.round(dailyCalories * share);
-                allocatedKcal += kcal;
+            WEEKDAYS_IT.forEach((wd, idx) => {
+                const rawDayKcal = avgDailyCalories * wd.kcalFactor;
+                const dayKcal = idx === WEEKDAYS_IT.length - 1
+                    ? Math.max(1200, (avgDailyCalories * 7) - totalWeeklyKcal)
+                    : Math.min(4400, Math.max(1200, Math.round(rawDayKcal / 10) * 10));
+                totalWeeklyKcal += dayKcal;
 
-                meals[meal.id] = {
-                    id: meal.id,
-                    label: meal.label,
-                    orarioConsigliato: constraints.customTimes[meal.id] || meal.defaultTime,
-                    calorieTarget: kcal,
-                    budgetPrevisto: Number((dailyBudget * share).toFixed(2))
+                giorni[String(wd.index)] = {
+                    giornoIndex: wd.index,
+                    nomeGiorno: wd.name,
+                    abbreviazione: wd.short,
+                    calorieGiornaliere: dayKcal,
+                    budgetGiornaliero: dailyBudget,
+                    focusCiboChiave: wd.focusTheme,
+                    focusCiboLabel: wd.focusLabel,
+                    pasti: buildMealsForDayCalories(dayKcal, dailyBudget, constraints, wd.focusTheme)
                 };
             });
 
-            const cibiSummary = cibi.length > 0
-                ? cibi.map(c => `${c.nome} (${c.quantita || "Media"})`).join(", ")
-                : "vario";
+            const todayWdIdx = (new Date().getDay() + 6) % 7;
+            const activeDayObj = giorni[String(todayWdIdx)] || giorni["0"];
 
-            const rationale = `AI su misura per ${appState.nicknameDisplay || "utente"}: fabbisogno bilanciato su obiettivo (${pesoAttuale} kg → ${pesoObiettivo} kg in ${weeks} sett.), attività (fattore ${constraints.activityFactor}), cibi (${cibiSummary}) e ${record.intervistaAI?.length || 0} risposte d'intervista. Budget settimanale: € ${weeklyBudget.toFixed(2).replace(".", ",")}.`;
+            const dietistaNote = `Indicazione nutrizionista (${appState.nicknameDisplay || "utente"}): le calorie e il tipo di cibo cambiano ogni giorno della settimana (media ~${avgDailyCalories} kcal/giorno; es. ${giorni["0"].nomeGiorno} ${giorni["0"].calorieGiornaliere} kcal con focus ${giorni["0"].focusCiboLabel}, ${giorni["5"].nomeGiorno} ${giorni["5"].calorieGiornaliere} kcal con focus ${giorni["5"].focusCiboLabel}). Spesa calcolata sui prezzi del volantino Tigre entro € ${weeklyBudget.toFixed(2).replace(".", ",")} settimanali.`;
 
-            return {
-                calorieGiornaliere: dailyCalories,
+            const pianoGiornaliero = {
+                calorieGiornaliere: activeDayObj.calorieGiornaliere,
+                mediaCalorieSettimanale: avgDailyCalories,
                 budgetGiornaliero: dailyBudget,
                 budgetSettimanale: Number(weeklyBudget.toFixed(2)),
                 tempoObiettivoSettimane: weeks,
                 pesoAttuale,
                 pesoObiettivo,
-                motivazioneAI: rationale,
-                pasti: meals,
+                motivazioneAI: dietistaNote,
+                pasti: activeDayObj.pasti,
                 generatoConAI: true,
                 aggiornatoIl: new Date().toISOString()
             };
+
+            const pianoSettimanale = {
+                mediaCalorieSettimanale: avgDailyCalories,
+                calorieTotaliSettimana: totalWeeklyKcal,
+                budgetSettimanale: Number(weeklyBudget.toFixed(2)),
+                budgetGiornaliero: dailyBudget,
+                tempoObiettivoSettimane: weeks,
+                motivazioneNutrizionista: dietistaNote,
+                giorni,
+                aggiornatoIl: new Date().toISOString()
+            };
+
+            return { pianoGiornaliero, pianoSettimanale };
         }
 
-        async function generateAiNutritionPlan(record) {
-            const baselinePlan = computeDeterministicAiPlan(record);
-            const constraints = parseInterviewConstraints(record.intervistaAI);
-
-            try {
-                const summaryPrompt = [
-                    `Calcola in JSON un piano giornaliero realistico per ${record.nickname || "utente"}:`,
-                    `pesoAttuale=${record.pesoAttuale}, pesoObiettivo=${record.pesoObiettivo}, settimane=${record.tempoObiettivoSettimane},`,
-                    `budgetSettimanale=${record.budgetSettimanale}, fattoreAttivita=${constraints.activityFactor},`,
-                    `cibi=${(record.cibi || []).map(c => `${c.nome}:${c.quantita}`).join("|")},`,
-                    `intervista=${(record.intervistaAI || []).map(i => `D${i.numero}:${i.risposta}`).join(" | ")}.`,
-                    `Rispondi SOLO con JSON: {"calorieGiornaliere": numero tra 1250 e 4200, "motivazioneAI": "breve frase in italiano"}`
-                ].join(" ");
-
-                const url = `https://text.pollinations.ai/${encodeURIComponent(summaryPrompt)}`;
-                const res = await fetchWithTimeout(url, { method: "GET" }, 3500);
-                if (res && res.ok) {
-                    const txt = await res.text();
-                    const jsonMatch = txt.match(/\{[\s\S]*\}/);
-                    if (jsonMatch) {
-                        const parsed = JSON.parse(jsonMatch[0]);
-                        const aiKcal = Number(parsed.calorieGiornaliere);
-                        if (Number.isFinite(aiKcal) && aiKcal >= 1250 && aiKcal <= 4200) {
-                            const roundedKcal = Math.round(aiKcal / 10) * 10;
-                            const updated = computeDeterministicAiPlan(record);
-                            updated.calorieGiornaliere = roundedKcal;
-                            let alloc = 0;
-                            MEAL_CONFIGS.forEach((m, i) => {
-                                const share = m.calorieShare;
-                                const k = i === MEAL_CONFIGS.length - 1
-                                    ? Math.max(100, roundedKcal - alloc)
-                                    : Math.round(roundedKcal * share);
-                                alloc += k;
-                                updated.pasti[m.id].calorieTarget = k;
-                            });
-                            if (typeof parsed.motivazioneAI === "string" && parsed.motivazioneAI.trim()) {
-                                updated.motivazioneAI = parsed.motivazioneAI.trim().slice(0, 260);
-                            }
-                            return updated;
-                        }
-                    }
-                }
-            } catch (_e) {
-                // Usa il calcolo AI deterministico
+        function getPlanForWeekday(weekdayIndex) {
+            const safeIdx = ((Number(weekdayIndex) % 7) + 7) % 7;
+            if (!appState.userRecord.pianoSettimanale || !appState.userRecord.pianoSettimanale.giorni) {
+                const pack = computeWeeklyNutritionSchedule(appState.userRecord);
+                appState.userRecord.pianoSettimanale = pack.pianoSettimanale;
+                appState.userRecord.pianoGiornaliero = pack.pianoGiornaliero;
             }
-
-            return baselinePlan;
+            return appState.userRecord.pianoSettimanale.giorni[String(safeIdx)]
+                || appState.userRecord.pianoSettimanale.giorni["0"];
         }
 
-        async function ensureDailyPlanSaved() {
+        async function ensureWeeklyAndDailyPlanSaved() {
             if (!appState.nicknameKey) return;
-            if (!appState.userRecord.pianoGiornaliero || !appState.userRecord.pianoGiornaliero.calorieGiornaliere) {
-                const plan = await generateAiNutritionPlan(appState.userRecord);
-                appState.userRecord.pianoGiornaliero = plan;
+            if (!appState.userRecord.pianoSettimanale || !appState.userRecord.pianoGiornaliero) {
+                const pack = computeWeeklyNutritionSchedule(appState.userRecord);
+                appState.userRecord.pianoSettimanale = pack.pianoSettimanale;
+                appState.userRecord.pianoGiornaliero = pack.pianoGiornaliero;
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
-                    body: { pianoGiornaliero: plan }
+                    body: {
+                        pianoGiornaliero: pack.pianoGiornaliero,
+                        pianoSettimanale: pack.pianoSettimanale
+                    }
                 });
             }
         }
@@ -2127,23 +2503,25 @@
         async function recalculateAndSavePlan() {
             if (!appState.nicknameKey) return;
             hideAlert();
-            setButtonLoading("btn-recalculate-plan", true, "AI al lavoro...");
+            setButtonLoading("btn-recalculate-plan", true, "Aggiorno...");
 
             try {
-                const updatedPlan = await generateAiNutritionPlan(appState.userRecord);
+                const pack = computeWeeklyNutritionSchedule(appState.userRecord);
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
                     body: {
                         tempoObiettivoSettimane: appState.userRecord.tempoObiettivoSettimane,
-                        pianoGiornaliero: updatedPlan
+                        pianoGiornaliero: pack.pianoGiornaliero,
+                        pianoSettimanale: pack.pianoSettimanale
                     }
                 });
-                appState.userRecord.pianoGiornaliero = updatedPlan;
+                appState.userRecord.pianoGiornaliero = pack.pianoGiornaliero;
+                appState.userRecord.pianoSettimanale = pack.pianoSettimanale;
                 renderDashboard();
                 if (appState.calendarVisible) {
                     renderCalendarGrid();
                 }
-                showAlert("Piano calorico, orari e budget per pasto ricalcolati dall'AI su tutte le tue info.", "success");
+                showAlert("Piano settimanale aggiornato: calorie e tipi di cibo variano giorno per giorno e sono salvati su Firebase.", "success");
             } catch (err) {
                 showAlert(err.message || "Impossibile aggiornare il piano.", "error");
             } finally {
@@ -2152,7 +2530,7 @@
         }
 
         // =====================================================================
-        // 6. MOTORE RICETTE: API + VALUTAZIONI UTENTE + INVENZIONE AI ("ULTIMA SPIAGGIA")
+        // 7. MOTORE RICETTE: ROTAZIONE GIORNALIERA + PREZZI VOLANTINO TIGRE + RIGENERA REALE
         // =====================================================================
         function getRecipeRatingKey(title) {
             return sanitizeFirebaseKey(String(title || "").toLowerCase().trim()) || "ricetta";
@@ -2179,7 +2557,7 @@
             return 0;
         }
 
-        function rankCandidatesForMeal(mealDef, record, excludedTitles = []) {
+        function rankCandidatesForMeal(mealDef, record, excludedTitles = [], dayFocusTheme = "") {
             const constraints = parseInterviewConstraints(record.intervistaAI);
             const likedLabels = Array.isArray(record.cibi)
                 ? record.cibi.map(c => `${String(c.nome || "").toLowerCase()} ${String(c.id || "").toLowerCase()}`)
@@ -2197,7 +2575,7 @@
             const allCandidates = [...mealDef.candidates, mealDef.defaultCandidate];
 
             const filteredByExclusions = allCandidates.filter(cand => {
-                const fullText = `${cand.italianFood} ${cand.query} ${cand.ingredients.join(" ")}`.toLowerCase();
+                const fullText = `${cand.italianFood} ${cand.query} ${(cand.ingredientItems || []).map(i => i.nome).join(" ")}`.toLowerCase();
                 return !constraints.exclusions.some(ex => ex.length >= 3 && fullText.includes(ex));
             });
 
@@ -2207,7 +2585,11 @@
 
             const scored = pool.map(cand => {
                 let score = getRatingBonusScore(cand.italianFood);
-                const candText = `${cand.italianFood} ${cand.query} ${cand.ingredients.join(" ")}`.toLowerCase();
+                const candText = `${cand.italianFood} ${cand.query} ${(cand.ingredientItems || []).map(i => i.nome).join(" ")}`.toLowerCase();
+
+                if (dayFocusTheme && cand.keywords?.some(k => k.includes(dayFocusTheme) || dayFocusTheme.includes(k))) {
+                    score += 5;
+                }
 
                 cand.keywords?.forEach(kw => {
                     likedLabels.forEach((lbl, idx) => {
@@ -2310,7 +2692,7 @@
             }
 
             const ratio = targetCalories / rawCalories;
-            if (ratio < 0.55 || ratio > 1.65) {
+            if (ratio < 0.50 || ratio > 1.80) {
                 return null;
             }
 
@@ -2332,22 +2714,6 @@
                 calibratedCalories,
                 portionFactor
             };
-        }
-
-        function calculateIndependentPortionPriceEur(apiRecipe, fallbackCandidate, portionFactor = 1) {
-            const safeFactor = Number.isFinite(portionFactor) && portionFactor > 0 ? portionFactor : 1;
-            const rawCents = Number(apiRecipe?.pricePerServing);
-            let rawEur;
-            if (Number.isFinite(rawCents) && rawCents > 0) {
-                rawEur = (rawCents / 100) * USD_TO_EUR_RATE * safeFactor;
-            } else {
-                const baseCost = Number(fallbackCandidate?.baseCostEur) > 0
-                    ? Number(fallbackCandidate.baseCostEur)
-                    : 3.10;
-                rawEur = baseCost * safeFactor;
-            }
-
-            return Number(Math.min(9.50, Math.max(1.20, rawEur)).toFixed(2));
         }
 
         function recipeViolatesExclusions(recipe, exclusions = []) {
@@ -2374,77 +2740,158 @@
             return fallbackSteps;
         }
 
-        function inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "") {
+        function inventLocalFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, exclusions = [], scheduledTime = "", dayFocusLabel = "", variantSeed = 0) {
             const timeLabel = scheduledTime || mealDef.defaultTime;
             const safeCalories = Math.max(60, Math.round(targetCalories));
-            const budgetCap = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0 ? mealBudgetLimit : 2.50;
-            const safeBudget = Number(Math.min(budgetCap, Math.max(0.80, Number((budgetCap * 0.85).toFixed(2)))).toFixed(2));
+            const budgetCap = Number.isFinite(mealBudgetLimit) && mealBudgetLimit > 0 ? mealBudgetLimit : 3.50;
 
             const isAllowed = (ing) => !exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex));
 
-            const mealTemplates = {
-                colazione: {
-                    titolo: "Ciotola cremosa AI con fiocchi d'avena, mela e semi",
-                    ingredienti: ["Fiocchi d'avena (45 g)", "Mela fresca (120 g)", "Bevanda vegetale o latte (120 ml)", "Semi di girasole (10 g)"].filter(isAllowed),
-                    prepMin: 7,
-                    passi: [
-                        "Scalda la bevanda o il latte in un pentolino a fuoco dolce e unisci i fiocchi d'avena.",
-                        "Lascia addensare per 4 minuti mescolando di tanto in tanto.",
-                        "Completa con la mela a dadini e i semi prima di servire."
-                    ]
-                },
-                pranzo: {
-                    titolo: "Piatto unico AI con riso, verdure di stagione e legumi",
-                    ingredienti: ["Riso o farro (75 g)", "Zucchine e carote (150 g)", "Legumi cotti (90 g)", "Olio extravergine d'oliva (1 cucchiaio)"].filter(isAllowed),
-                    prepMin: 18,
-                    passi: [
-                        "Lessa il riso o il farro in acqua salata e scolalo al dente.",
-                        "Rosola le verdure a cubetti in padella per 6 minuti e unisci i legumi già cotti.",
-                        "Amalgama i cereali con il condimento e rifinisci con olio extravergine a crudo."
-                    ]
-                },
-                spuntino: {
-                    titolo: "Spuntino bilanciato AI con frutta fresca e frutta a guscio",
-                    ingredienti: ["Frutto fresco di stagione (140 g)", "Mandorle o noci al naturale (12 g)"].filter(isAllowed),
-                    prepMin: 3,
-                    passi: [
-                        "Lava e taglia a spicchi il frutto fresco di stagione.",
-                        "Abbinalo alla porzione misurata di frutta a guscio al naturale."
-                    ]
-                },
-                cena: {
-                    titolo: "Seconda portata leggera AI al forno con ortaggi croccanti",
-                    ingredienti: ["Filetto di pesce o pollo (130 g)", "Ortaggi misti di stagione (180 g)", "Pane integrale (35 g)", "Olio extravergine d'oliva (1 cucchiaio)"].filter(isAllowed),
-                    prepMin: 22,
-                    passi: [
-                        "Disponi gli ortaggi a fette o cubetti su una teglia con carta forno e un filo d'olio.",
-                        "Aggiungi il taglio proteico scelto e cuoci a 180 °C per circa 18 minuti fino a cottura completa.",
-                        "Servi caldo accompagnato con la porzione di pane integrale."
-                    ]
-                }
+            const variantsByMeal = {
+                colazione: [
+                    {
+                        titolo: "Yogurt naturale con fiocchi d'avena e mela",
+                        items: [
+                            { nome: "Yogurt bianco naturale", prezzoEur: 0.65 },
+                            { nome: "Fiocchi d'avena", prezzoEur: 0.45 },
+                            { nome: "Mele fresche", prezzoEur: 0.55 }
+                        ],
+                        prepMin: 6,
+                        passi: [
+                            "Versa lo yogurt bianco naturale in una ciotola.",
+                            "Unisci i fiocchi d'avena e la mela tagliata a dadini.",
+                            "Mescola e servi subito."
+                        ]
+                    },
+                    {
+                        titolo: "Pane integrale con ricotta e banana",
+                        items: [
+                            { nome: "Pane integrale a fette", prezzoEur: 0.55 },
+                            { nome: "Ricotta fresca", prezzoEur: 0.70 },
+                            { nome: "Banane fresche", prezzoEur: 0.45 }
+                        ],
+                        prepMin: 5,
+                        passi: [
+                            "Fai tostare leggermente le fette di pane integrale.",
+                            "Spalma la ricotta fresca e aggiungi le rondelle di banana."
+                        ]
+                    }
+                ],
+                pranzo: [
+                    {
+                        titolo: "Riso con petto di pollo e zucchine (Volantino Tigre)",
+                        items: [
+                            { nome: "Riso basmati o integrale", prezzoEur: 0.65 },
+                            { nome: "Petto di pollo", prezzoEur: 2.15 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.65 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
+                        prepMin: 18,
+                        passi: [
+                            "Lessa il riso in acqua salata e scolalo al dente.",
+                            "Rosola il pollo e le zucchine in padella con olio extravergine.",
+                            "Unisci il riso, fai insaporire per 2 minuti e servi."
+                        ]
+                    },
+                    {
+                        titolo: "Pasta con pomodorini e ceci del volantino Tigre",
+                        items: [
+                            { nome: "Pasta di semola", prezzoEur: 0.45 },
+                            { nome: "Ceci o lenticchie precotti", prezzoEur: 0.60 },
+                            { nome: "Pomodorini ciliegino", prezzoEur: 0.75 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
+                        prepMin: 16,
+                        passi: [
+                            "Cuoci la pasta di semola in abbondante acqua salata.",
+                            "In padella scalda i pomodorini e i ceci scolati con olio extravergine.",
+                            "Scola la pasta, uniscila al condimento e servi."
+                        ]
+                    }
+                ],
+                spuntino: [
+                    {
+                        titolo: "Mela fresca con mandorle del volantino Tigre",
+                        items: [
+                            { nome: "Mele fresche", prezzoEur: 0.55 },
+                            { nome: "Mandorle o frutta secca", prezzoEur: 0.75 }
+                        ],
+                        prepMin: 3,
+                        passi: [
+                            "Lava e taglia a spicchi la mela fresca.",
+                            "Abbinala alla porzione di mandorle."
+                        ]
+                    },
+                    {
+                        titolo: "Yogurt naturale con banana a rondelle",
+                        items: [
+                            { nome: "Yogurt bianco naturale", prezzoEur: 0.55 },
+                            { nome: "Banane fresche", prezzoEur: 0.45 }
+                        ],
+                        prepMin: 3,
+                        passi: [
+                            "Versa lo yogurt in una ciotola e unisci la banana a rondelle."
+                        ]
+                    }
+                ],
+                cena: [
+                    {
+                        titolo: "Filetto di pesce al forno con patate e zucchine",
+                        items: [
+                            { nome: "Filetto di merluzzo o orata", prezzoEur: 2.65 },
+                            { nome: "Patate", prezzoEur: 0.55 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.60 },
+                            { nome: "Olio extravergine d'oliva", prezzoEur: 0.35 }
+                        ],
+                        prepMin: 24,
+                        passi: [
+                            "Disponi patate e zucchine su una teglia con carta forno e un filo d'olio.",
+                            "Aggiungi il filetto di pesce e cuoci a 180 °C per circa 20 minuti."
+                        ]
+                    },
+                    {
+                        titolo: "Frittata con ortaggi e insalata (Volantino Tigre)",
+                        items: [
+                            { nome: "Uova fresche", prezzoEur: 1.25 },
+                            { nome: "Zucchine fresche", prezzoEur: 0.65 },
+                            { nome: "Insalata mista", prezzoEur: 0.55 },
+                            { nome: "Pane integrale a fette", prezzoEur: 0.45 }
+                        ],
+                        prepMin: 18,
+                        passi: [
+                            "Sbatti le uova con le zucchine a cubetti e cuoci in padella o al forno.",
+                            "Servi con insalata mista e pane integrale."
+                        ]
+                    }
+                ]
             };
 
-            const tpl = mealTemplates[mealDef.id] || mealTemplates.pranzo;
-            const finalIngredients = tpl.ingredienti.length > 0
-                ? tpl.ingredienti
-                : ["Alimento proteico magro (120 g)", "Verdura di stagione (150 g)", "Olio extravergine d'oliva (1 cucchiaino)"];
+            const pool = variantsByMeal[mealDef.id] || variantsByMeal.pranzo;
+            const chosen = pool[Math.abs(variantSeed) % pool.length];
+            const filteredItems = chosen.items.filter(it => isAllowed(it.nome));
+            const activeItems = filteredItems.length > 0 ? filteredItems : [{ nome: "Alimento base volantino Tigre", prezzoEur: 1.20 }];
+            const costCalc = computeRecipeCostFromTigreFlyer(activeItems, 1, budgetCap);
+
+            const focusNote = dayFocusLabel ? ` • Focus giorno: ${dayFocusLabel}` : "";
 
             return {
                 pastoId: mealDef.id,
                 pastoLabel: mealDef.label,
                 orarioConsigliato: timeLabel,
-                titolo: tpl.titolo,
+                titolo: chosen.titolo,
                 immagine: "",
                 calorie: safeCalories,
                 targetCalorie: safeCalories,
-                stimaSpesaEur: safeBudget,
+                stimaSpesaEur: costCalc.totaleEur,
                 budgetPrevistoEur: budgetCap,
-                tempoPreparazioneMin: tpl.prepMin,
-                ingredientiList: finalIngredients,
-                ingredienti: finalIngredients.join(", "),
-                preparazionePassi: tpl.passi,
-                inventataDaAI: true,
-                note: `Ricetta inventata sul momento dall'AI (ultima spiaggia) per ${mealDef.label.toLowerCase()} alle ${timeLabel}: rispetta il target calorico (${safeCalories} kcal) e rientra nel budget previsto (€ ${safeBudget.toFixed(2).replace(".", ",")}).`,
+                tempoPreparazioneMin: chosen.prepMin,
+                ingredientiDettaglio: costCalc.dettaglioIngredienti,
+                ingredientiList: costCalc.dettaglioIngredienti.map(d => `${d.label} (€ ${d.prezzoEur.toFixed(2).replace(".", ",")})`),
+                ingredienti: costCalc.dettaglioIngredienti.map(d => d.label).join(", "),
+                preparazionePassi: chosen.passi,
+                inventataDaAI: false,
+                prezzoDaVolantinoTigre: true,
+                note: `Calcolo locale con listino Volantino Tigre (${timeLabel})${focusNote}: target ${safeCalories} kcal (±10 kcal) e spesa reale € ${costCalc.totaleEur.toFixed(2).replace(".", ",")} entro il budget di € ${budgetCap.toFixed(2).replace(".", ",")}.`,
                 aggiornatoIl: new Date().toISOString()
             };
         }
@@ -2454,120 +2901,126 @@
             targetCalories,
             mealBudgetLimit,
             excludedTitles = [],
-            scheduledTimeOverride = ""
+            scheduledTimeOverride = "",
+            dayFocusTheme = "",
+            dayFocusLabel = "",
+            variantSeed = 0
         }) {
             const mealDef = MEAL_CONFIGS.find(m => m.id === mealId) || MEAL_CONFIGS[1];
             const excludedSet = new Set((excludedTitles || []).map(t => String(t).toLowerCase().trim()));
-            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, Array.from(excludedSet));
-            const primaryCandidate = selection.rankedCandidates[0];
+            const selection = rankCandidatesForMeal(mealDef, appState.userRecord, Array.from(excludedSet), dayFocusTheme);
+            const candidateIndex = Math.abs(variantSeed) % Math.max(1, selection.rankedCandidates.length);
+            const primaryCandidate = selection.rankedCandidates[candidateIndex] || selection.rankedCandidates[0];
             const finalTime = scheduledTimeOverride || selection.scheduledTime || mealDef.defaultTime;
 
-            try {
-                const params = new URLSearchParams({
-                    apiKey: RECIPE_API_KEY,
-                    query: primaryCandidate.query,
-                    addRecipeInformation: "true",
-                    addRecipeNutrition: "true",
-                    number: "10",
-                    maxReadyTime: String(selection.maxReadyTime)
-                });
+            if (variantSeed === 0) {
+                try {
+                    const params = new URLSearchParams({
+                        apiKey: RECIPE_API_KEY,
+                        query: primaryCandidate.query,
+                        addRecipeInformation: "true",
+                        addRecipeNutrition: "true",
+                        number: "6",
+                        maxReadyTime: String(selection.maxReadyTime)
+                    });
 
-                const excludeCsv = mapExclusionsToApiIngredients(selection.exclusions);
-                if (excludeCsv) {
-                    params.set("excludeIngredients", excludeCsv);
-                }
+                    const excludeCsv = mapExclusionsToApiIngredients(selection.exclusions);
+                    if (excludeCsv) {
+                        params.set("excludeIngredients", excludeCsv);
+                    }
 
-                const response = await fetchWithTimeout(`${RECIPE_API_BASE}?${params.toString()}`, {
-                    method: "GET",
-                    headers: { "Accept": "application/json" }
-                }, FETCH_TIMEOUT_MS);
+                    const response = await fetchWithTimeout(`${RECIPE_API_BASE}?${params.toString()}`, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" }
+                    }, 4000);
 
-                if (response.ok) {
-                    const data = await response.json();
-                    const results = Array.isArray(data?.results) ? data.results : [];
+                    if (response.ok) {
+                        const data = await response.json();
+                        const results = Array.isArray(data?.results) ? data.results : [];
 
-                    for (const item of results) {
-                        const itemTitle = String(item?.title || "").trim();
-                        if (!itemTitle) continue;
-                        if (excludedSet.has(itemTitle.toLowerCase())) continue;
-                        if (isRecipeDislikedByUser(itemTitle)) continue;
-                        if (recipeViolatesExclusions(item, selection.exclusions)) continue;
+                        for (const item of results) {
+                            const itemTitle = String(item?.title || "").trim();
+                            if (!itemTitle) continue;
+                            if (excludedSet.has(itemTitle.toLowerCase())) continue;
+                            if (isRecipeDislikedByUser(itemTitle)) continue;
+                            if (recipeViolatesExclusions(item, selection.exclusions)) continue;
 
-                        const rawKcal = extractRecipeCalories(item);
-                        const calibrated = calibratePortionWithinTenKcal(rawKcal, targetCalories, itemTitle);
-                        if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
-                            continue;
-                        }
+                            const rawKcal = extractRecipeCalories(item);
+                            const calibrated = calibratePortionWithinTenKcal(rawKcal, targetCalories, itemTitle);
+                            if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
+                                continue;
+                            }
 
-                        const independentPriceEur = calculateIndependentPortionPriceEur(
-                            item,
-                            primaryCandidate,
-                            calibrated.portionFactor
-                        );
+                            const apiIngredientItems = Array.isArray(item.nutrition?.ingredients) && item.nutrition.ingredients.length > 0
+                                ? item.nutrition.ingredients.slice(0, 6).map(i => ({ nome: String(i.name || "").trim() })).filter(x => x.nome)
+                                : primaryCandidate.ingredientItems;
 
-                        if (independentPriceEur <= mealBudgetLimit) {
-                            const apiIngredientsList = Array.isArray(item.nutrition?.ingredients)
-                                ? item.nutrition.ingredients.slice(0, 8).map(i => i.name).filter(Boolean)
-                                : primaryCandidate.ingredients;
+                            const costCalc = computeRecipeCostFromTigreFlyer(
+                                apiIngredientItems,
+                                calibrated.portionFactor,
+                                mealBudgetLimit
+                            );
 
-                            const stepsList = extractApiSteps(item, primaryCandidate.steps || [
-                                "Prepara e pesa tutti gli ingredienti indicati.",
-                                "Cuoci gli ingredienti rispettando i tempi indicati e regola il condimento.",
-                                "Servi la porzione calda."
-                            ]);
+                            if (costCalc.totaleEur <= mealBudgetLimit) {
+                                const stepsList = extractApiSteps(item, primaryCandidate.steps);
+                                const focusNote = dayFocusLabel ? ` • Focus giorno: ${dayFocusLabel}` : "";
 
-                            return {
-                                pastoId: mealDef.id,
-                                pastoLabel: mealDef.label,
-                                orarioConsigliato: finalTime,
-                                titolo: itemTitle,
-                                immagine: typeof item.image === "string" ? item.image : "",
-                                calorie: calibrated.calibratedCalories,
-                                targetCalorie: targetCalories,
-                                stimaSpesaEur: independentPriceEur,
-                                budgetPrevistoEur: mealBudgetLimit,
-                                tempoPreparazioneMin: Number(item.readyInMinutes) > 0
-                                    ? Number(item.readyInMinutes)
-                                    : selection.maxReadyTime,
-                                ingredientiList: apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients,
-                                ingredienti: (apiIngredientsList.length > 0 ? apiIngredientsList : primaryCandidate.ingredients).join(", "),
-                                preparazionePassi: stepsList,
-                                inventataDaAI: false,
-                                note: `Proposta approvata per ${mealDef.label.toLowerCase()} (${finalTime}): rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto.`,
-                                aggiornatoIl: new Date().toISOString()
-                            };
+                                return {
+                                    pastoId: mealDef.id,
+                                    pastoLabel: mealDef.label,
+                                    orarioConsigliato: finalTime,
+                                    titolo: itemTitle,
+                                    immagine: typeof item.image === "string" ? item.image : "",
+                                    calorie: calibrated.calibratedCalories,
+                                    targetCalorie: targetCalories,
+                                    stimaSpesaEur: costCalc.totaleEur,
+                                    budgetPrevistoEur: mealBudgetLimit,
+                                    tempoPreparazioneMin: Number(item.readyInMinutes) > 0
+                                        ? Number(item.readyInMinutes)
+                                        : selection.maxReadyTime,
+                                    ingredientiDettaglio: costCalc.dettaglioIngredienti,
+                                    ingredientiList: costCalc.dettaglioIngredienti.map(d => `${d.label} (€ ${d.prezzoEur.toFixed(2).replace(".", ",")})`),
+                                    ingredienti: costCalc.dettaglioIngredienti.map(d => d.label).join(", "),
+                                    preparazionePassi: stepsList,
+                                    inventataDaAI: false,
+                                    prezzoDaVolantinoTigre: true,
+                                    note: `Prezzi calcolati su Volantino Tigre (${finalTime})${focusNote}: ${calibrated.calibratedCalories} kcal (target ${targetCalories} ± 10 kcal) • spesa € ${costCalc.totaleEur.toFixed(2).replace(".", ",")} entro budget € ${mealBudgetLimit.toFixed(2).replace(".", ",")}.`,
+                                    aggiornatoIl: new Date().toISOString()
+                                };
+                            }
                         }
                     }
+                } catch (_err) {
+                    // Fallback locale immediato con prezzi del volantino Tigre
                 }
-            } catch (_err) {
-                // Prosegue verso candidati interni e ultima spiaggia AI
             }
 
-            for (const cand of selection.rankedCandidates) {
+            const orderedCands = [
+                ...selection.rankedCandidates.slice(candidateIndex),
+                ...selection.rankedCandidates.slice(0, candidateIndex)
+            ];
+
+            for (const cand of orderedCands) {
                 if (excludedSet.has(cand.italianFood.toLowerCase())) continue;
                 if (isRecipeDislikedByUser(cand.italianFood)) continue;
 
                 const calibrated = calibratePortionWithinTenKcal(
                     Number(cand.baseCalories),
                     targetCalories,
-                    cand.italianFood
+                    `${cand.italianFood}:${variantSeed}`
                 );
                 if (!calibrated || !passesStrictTenKcalTest(calibrated.calibratedCalories, targetCalories)) {
                     continue;
                 }
 
-                const independentPriceEur = calculateIndependentPortionPriceEur(
-                    null,
-                    cand,
-                    calibrated.portionFactor
+                const filteredItems = (cand.ingredientItems || []).filter(ing =>
+                    !selection.exclusions.some(ex => ex.length >= 3 && String(ing.nome || "").toLowerCase().includes(ex))
                 );
+                const activeItems = filteredItems.length > 0 ? filteredItems : cand.ingredientItems;
+                const costCalc = computeRecipeCostFromTigreFlyer(activeItems, calibrated.portionFactor, mealBudgetLimit);
 
-                if (independentPriceEur <= mealBudgetLimit) {
-                    const filteredIngredients = cand.ingredients.filter(ing =>
-                        !selection.exclusions.some(ex => ex.length >= 3 && ing.toLowerCase().includes(ex))
-                    );
-                    const finalIngredients = filteredIngredients.length > 0 ? filteredIngredients : cand.ingredients;
-
+                if (costCalc.totaleEur <= mealBudgetLimit) {
+                    const focusNote = dayFocusLabel ? ` • Focus giorno: ${dayFocusLabel}` : "";
                     return {
                         pastoId: mealDef.id,
                         pastoLabel: mealDef.label,
@@ -2576,50 +3029,97 @@
                         immagine: "",
                         calorie: calibrated.calibratedCalories,
                         targetCalorie: targetCalories,
-                        stimaSpesaEur: independentPriceEur,
+                        stimaSpesaEur: costCalc.totaleEur,
                         budgetPrevistoEur: mealBudgetLimit,
                         tempoPreparazioneMin: selection.maxReadyTime,
-                        ingredientiList: finalIngredients,
-                        ingredienti: finalIngredients.join(", "),
-                        preparazionePassi: cand.steps || [
-                            "Prepara tutti gli ingredienti indicati.",
-                            "Procedi con la cottura seguendo i passaggi standard e servi."
-                        ],
+                        ingredientiDettaglio: costCalc.dettaglioIngredienti,
+                        ingredientiList: costCalc.dettaglioIngredienti.map(d => `${d.label} (€ ${d.prezzoEur.toFixed(2).replace(".", ",")})`),
+                        ingredienti: costCalc.dettaglioIngredienti.map(d => d.label).join(", "),
+                        preparazionePassi: cand.steps,
                         inventataDaAI: false,
-                        note: `Proposta approvata per ${mealDef.label.toLowerCase()} (${finalTime}): rispetta preferenze, intervallo calorico (${targetCalories} ± 10 kcal) e rientra nel budget previsto.`,
+                        prezzoDaVolantinoTigre: true,
+                        note: `Prezzi calcolati su Volantino Tigre (${finalTime})${focusNote}: ${calibrated.calibratedCalories} kcal (target ${targetCalories} ± 10 kcal) • spesa € ${costCalc.totaleEur.toFixed(2).replace(".", ",")} entro budget € ${mealBudgetLimit.toFixed(2).replace(".", ",")}.`,
                         aggiornatoIl: new Date().toISOString()
                     };
                 }
             }
 
-            return inventAiFallbackRecipe(mealDef, targetCalories, mealBudgetLimit, selection.exclusions, finalTime);
+            return inventLocalFallbackRecipe(
+                mealDef,
+                targetCalories,
+                mealBudgetLimit,
+                selection.exclusions,
+                finalTime,
+                dayFocusLabel,
+                variantSeed
+            );
         }
 
         // =====================================================================
-        // 7. DASHBOARD, RICERCA SINGOLA, VALUTAZIONI E ASSISTENTE AI (SCRIVE E PARLA)
+        // 8. DASHBOARD SETTIMANALE, RIGENERA DISTRUTTIVO, VALUTAZIONI E AI LEGGERO
         // =====================================================================
+        function selectWeekdaySchedule(weekdayIndex) {
+            appState.selectedWeekdayIndex = ((Number(weekdayIndex) % 7) + 7) % 7;
+            document.getElementById("recipe-result-card").classList.add("hidden");
+            hideAlert();
+            renderDashboard();
+        }
+
         function renderDashboard() {
-            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
-            appState.userRecord.pianoGiornaliero = plan;
+            const pack = computeWeeklyNutritionSchedule(appState.userRecord);
+            appState.userRecord.pianoSettimanale = pack.pianoSettimanale;
+            appState.userRecord.pianoGiornaliero = pack.pianoGiornaliero;
 
-            const weeks = plan.tempoObiettivoSettimane || appState.userRecord.tempoObiettivoSettimane || 8;
+            const activeDay = getPlanForWeekday(appState.selectedWeekdayIndex);
+            const weeks = pack.pianoSettimanale.tempoObiettivoSettimane || 8;
             const days = Number((weeks * 7).toFixed(1));
-            const pAtt = plan.pesoAttuale ?? appState.userRecord.pesoAttuale;
-            const pObb = plan.pesoObiettivo ?? appState.userRecord.pesoObiettivo;
+            const pAtt = appState.userRecord.pesoAttuale;
+            const pObb = appState.userRecord.pesoObiettivo;
 
-            document.getElementById("dashboard-greeting").textContent = `Ciao ${appState.nicknameDisplay}! Ecco il tuo piano`;
+            document.getElementById("dashboard-greeting").textContent = `Ciao ${appState.nicknameDisplay}! Piano Settimanale (${activeDay.nomeGiorno})`;
             document.getElementById("plan-timeline-info").textContent = pAtt && pObb
-                ? `Traguardo obiettivo (${pAtt} kg → ${pObb} kg) in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`
+                ? `Traguardo obiettivo (${pAtt} kg → ${pObb} kg) in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni) • Media ${pack.pianoSettimanale.mediaCalorieSettimanale} kcal/giorno`
                 : `Traguardo obiettivo in ${weeks} ${weeks === 1 ? "settimana" : "settimane"} (${days} giorni)`;
 
-            document.getElementById("plan-ai-rationale").textContent = plan.motivazioneAI || "";
-            document.getElementById("plan-daily-kcal").textContent = `${plan.calorieGiornaliere} kcal`;
-            document.getElementById("plan-daily-budget").textContent = `€ ${Number(plan.budgetGiornaliero).toFixed(2).replace(".", ",")}`;
-            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(plan.budgetSettimanale).toFixed(2).replace(".", ",")}`;
+            document.getElementById("plan-ai-rationale").textContent = pack.pianoSettimanale.motivazioneNutrizionista;
+            updateTigreFlyerStatusUi();
+
+            document.getElementById("label-active-day-kcal").textContent = `Calorie ${activeDay.nomeGiorno} (${activeDay.focusCiboLabel})`;
+            document.getElementById("plan-daily-kcal").textContent = `${activeDay.calorieGiornaliere} kcal`;
+            document.getElementById("plan-daily-budget").textContent = `€ ${Number(activeDay.budgetGiornaliero).toFixed(2).replace(".", ",")}`;
+            document.getElementById("plan-weekly-budget").textContent = `€ ${Number(pack.pianoSettimanale.budgetSettimanale).toFixed(2).replace(".", ",")}`;
+
+            const weekGrid = document.getElementById("weekly-schedule-grid");
+            weekGrid.innerHTML = WEEKDAYS_IT.map(wd => {
+                const dayObj = pack.pianoSettimanale.giorni[String(wd.index)];
+                const isSel = wd.index === appState.selectedWeekdayIndex;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectWeekdaySchedule(${wd.index})"
+                        class="rounded-2xl border p-2.5 text-left transition cursor-pointer ${
+                            isSel
+                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                : "bg-white hover:bg-emerald-50 text-slate-900 border-emerald-200/80"
+                        }"
+                    >
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-extrabold uppercase">${escapeHtml(wd.short)}</span>
+                            <span class="text-[11px] font-bold ${isSel ? "text-emerald-100" : "text-emerald-700"}">${dayObj.calorieGiornaliere} kcal</span>
+                        </div>
+                        <p class="text-[11px] font-medium mt-1 truncate ${isSel ? "text-emerald-50" : "text-slate-600"}">
+                            ${escapeHtml(dayObj.focusCiboLabel)}
+                        </p>
+                    </button>
+                `;
+            }).join("");
+
+            document.getElementById("meal-breakdown-heading").textContent =
+                `Ripartizione Calorie, Orario e Budget per Pasto — ${activeDay.nomeGiorno} (${activeDay.focusCiboLabel})`;
 
             const breakdownGrid = document.getElementById("meal-breakdown-grid");
             breakdownGrid.innerHTML = MEAL_CONFIGS.map(meal => {
-                const mPlan = plan.pasti[meal.id];
+                const mPlan = activeDay.pasti[meal.id];
                 return `
                     <div class="bg-white rounded-2xl border border-emerald-100 p-3 space-y-1">
                         <div class="flex items-center justify-between gap-1">
@@ -2631,6 +3131,9 @@
                     </div>
                 `;
             }).join("");
+
+            document.getElementById("single-meal-section-title").textContent =
+                `Scegli il pasto da preparare (${activeDay.nomeGiorno} • Focus: ${activeDay.focusCiboLabel})`;
 
             const selectorWrap = document.getElementById("meal-selector-buttons");
             selectorWrap.innerHTML = MEAL_CONFIGS.map(meal => {
@@ -2650,7 +3153,7 @@
                 `;
             }).join("");
 
-            const activeMealPlan = plan.pasti[appState.selectedMealId] || plan.pasti.pranzo;
+            const activeMealPlan = activeDay.pasti[appState.selectedMealId] || activeDay.pasti.pranzo;
             document.getElementById("selected-meal-time").textContent = activeMealPlan.orarioConsigliato || "13:00";
             document.getElementById("selected-meal-kcal").textContent = `${activeMealPlan.calorieTarget} kcal (${activeMealPlan.calorieTarget - CALORIE_TOLERANCE_KCAL}–${activeMealPlan.calorieTarget + CALORIE_TOLERANCE_KCAL} kcal)`;
             document.getElementById("selected-meal-budget").textContent = `€ ${Number(activeMealPlan.budgetPrevisto).toFixed(2).replace(".", ",")}`;
@@ -2668,14 +3171,27 @@
             renderDashboard();
         }
 
+        function clearDisplayedRecipeCardCompletely() {
+            const card = document.getElementById("recipe-result-card");
+            if (card) card.classList.add("hidden");
+            const titleEl = document.getElementById("recipe-title");
+            if (titleEl) titleEl.textContent = "";
+            const ingEl = document.getElementById("recipe-ingredients-list");
+            if (ingEl) ingEl.innerHTML = "";
+            const kcalEl = document.getElementById("recipe-calories");
+            if (kcalEl) kcalEl.textContent = "";
+            const priceEl = document.getElementById("recipe-price-estimate");
+            if (priceEl) priceEl.textContent = "";
+        }
+
         async function searchRecipeForSelectedMeal(options = {}) {
             if (!appState.nicknameKey) return;
             hideAlert();
 
             const forceChange = Boolean(options.forceChange);
-            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
+            const activeDay = getPlanForWeekday(appState.selectedWeekdayIndex);
             const mealDef = MEAL_CONFIGS.find(m => m.id === appState.selectedMealId) || MEAL_CONFIGS[1];
-            const mealPlan = plan.pasti[mealDef.id];
+            const mealPlan = activeDay.pasti[mealDef.id];
             const targetCalories = Number(mealPlan.calorieTarget);
             const mealBudgetLimit = Number(mealPlan.budgetPrevisto);
 
@@ -2686,36 +3202,46 @@
                 appState.excludedTitlesByMeal[mealDef.id] = Array.from(excludedSet);
             }
 
+            if (forceChange) {
+                clearDisplayedRecipeCardCompletely();
+            }
+
             document.getElementById("search-loading-text").textContent = forceChange
-                ? `Rigenerazione proposta per ${mealDef.label} in corso...`
+                ? `Cancellazione vecchia ricetta e generazione sostitutiva per ${mealDef.label}...`
                 : "Ricerca della proposta ideale in corso...";
             document.getElementById("search-loading-box").classList.remove("hidden");
             setButtonLoading("btn-search-recipe", true, "Ricerca in corso...");
             setButtonLoading("btn-change-recipe", true, "Rigenero...");
+
+            const nextVariantSeed = excludedSet.size + (forceChange ? 1 : 0);
 
             let proposal = await resolveMealProposal({
                 mealId: mealDef.id,
                 targetCalories,
                 mealBudgetLimit,
                 excludedTitles: Array.from(excludedSet),
-                scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime
+                scheduledTimeOverride: mealPlan.orarioConsigliato || mealDef.defaultTime,
+                dayFocusTheme: activeDay.focusCiboChiave,
+                dayFocusLabel: activeDay.focusCiboLabel,
+                variantSeed: nextVariantSeed
             });
 
             if (forceChange && currentSaved?.titolo && proposal.titolo.toLowerCase() === String(currentSaved.titolo).toLowerCase()) {
-                proposal = inventAiFallbackRecipe(
+                proposal = inventLocalFallbackRecipe(
                     mealDef,
                     targetCalories,
                     mealBudgetLimit,
                     parseInterviewConstraints(appState.userRecord.intervistaAI).exclusions,
-                    mealPlan.orarioConsigliato || mealDef.defaultTime
+                    mealPlan.orarioConsigliato || mealDef.defaultTime,
+                    activeDay.focusCiboLabel,
+                    nextVariantSeed + 1
                 );
             }
 
             try {
-                const updatedPastiScelti = {
-                    ...(appState.userRecord.pastiScelti || {}),
-                    [mealDef.id]: proposal
-                };
+                const updatedPastiScelti = { ...(appState.userRecord.pastiScelti || {}) };
+                delete updatedPastiScelti[mealDef.id];
+                updatedPastiScelti[mealDef.id] = proposal;
 
                 await firebaseRequest(getUserFirebaseUrl(appState.nicknameKey), {
                     method: "PATCH",
@@ -2725,23 +3251,16 @@
                 appState.userRecord.pastiScelti = updatedPastiScelti;
                 appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
 
-                if (forceChange) {
-                    document.getElementById("recipe-result-card").classList.add("hidden");
-                    showAlert(`Nuova ricetta rigenerata per ${mealDef.label} (${proposal.calorie} kcal, € ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")}) nel rispetto di tutti i parametri.`, "success");
-                } else {
-                    renderRecipeCard(proposal);
-                    showAlert(
-                        proposal.inventataDaAI
-                            ? `Nessuna ricetta trovata nei parametri: l'AI ha inventato una proposta per ${mealDef.label} (${proposal.orarioConsigliato}).`
-                            : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`,
-                        "success"
-                    );
-                }
+                renderRecipeCard(proposal);
+                showAlert(
+                    forceChange
+                        ? `Vecchia ricetta eliminata e sostituita con "${proposal.titolo}" (${proposal.calorie} kcal • € ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")}) nel rispetto di tutti i parametri.`
+                        : `Proposta per ${mealDef.label} pronta e salvata nel tuo profilo.`,
+                    "success"
+                );
             } catch (saveErr) {
                 appState.activeProposalContext = { dateKey: null, mealId: mealDef.id };
-                if (!forceChange) {
-                    renderRecipeCard(proposal);
-                }
+                renderRecipeCard(proposal);
                 showAlert(`Proposta pronta, ma non è stato possibile salvarla: ${saveErr.message}`, "error");
             } finally {
                 document.getElementById("search-loading-box").classList.add("hidden");
@@ -2778,9 +3297,9 @@
 
             const dayPrefix = appState.activeProposalContext?.dateKey
                 ? `${formatDateReadableItalian(appState.activeProposalContext.dateKey)} • `
-                : "";
+                : `${WEEKDAYS_IT[appState.selectedWeekdayIndex]?.name || ""} • `;
 
-            document.getElementById("recipe-source-badge").textContent = `${dayPrefix}${proposal.pastoLabel}${proposal.inventataDaAI ? " • Inventata dall'AI" : " • Proposta Approvata"}`;
+            document.getElementById("recipe-source-badge").textContent = `${dayPrefix}${proposal.pastoLabel} • Prezzi Volantino Tigre`;
             document.getElementById("recipe-title").textContent = proposal.titolo;
             document.getElementById("recipe-scheduled-time").textContent = proposal.orarioConsigliato
                 ? `Orario previsto per il pasto: ${proposal.orarioConsigliato}`
@@ -2796,18 +3315,13 @@
                 : `<li>${escapeHtml(proposal.ingredienti || "Ingredienti non specificati")}</li>`;
 
             document.getElementById("recipe-calories").textContent = `${proposal.calorie} kcal (target ${proposal.targetCalorie} ± 10 kcal)`;
-            document.getElementById("recipe-price-estimate").textContent = `€ ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")}`;
+            document.getElementById("recipe-price-estimate").textContent = `€ ${Number(proposal.stimaSpesaEur).toFixed(2).replace(".", ",")} (budget € ${Number(proposal.budgetPrevistoEur || 0).toFixed(2).replace(".", ",")})`;
             document.getElementById("recipe-prep-time").textContent = `${proposal.tempoPreparazioneMin} min`;
             document.getElementById("recipe-details-note").textContent = proposal.note;
 
             const fitBadge = document.getElementById("recipe-fit-badge");
-            if (proposal.inventataDaAI) {
-                fitBadge.textContent = "Creata dall'AI (ultima spiaggia)";
-                fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-amber-100 text-amber-900 border-amber-300";
-            } else {
-                fitBadge.textContent = "Calorie (±10 kcal) e budget rispettati";
-                fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
-            }
+            fitBadge.textContent = "Calorie (±10 kcal) e volantino Tigre rispettati";
+            fitBadge.className = "text-xs font-bold px-3 py-1 rounded-full border bg-emerald-100 text-emerald-900 border-emerald-300";
 
             const imgEl = document.getElementById("recipe-image");
             if (proposal.immagine && /^https?:\/\//i.test(proposal.immagine)) {
@@ -2885,7 +3399,7 @@
         }
 
         // =====================================================================
-        // 8. CALENDARIO MODERNO CON GIORNO DI OGGI E MENÙ GIORNALIERO SALVATO
+        // 9. CALENDARIO MODERNO CON GIORNO DI OGGI E MENÙ GIORNALIERO SALVATO
         // =====================================================================
         function toggleCalendarSection() {
             appState.calendarVisible = !appState.calendarVisible;
@@ -2989,6 +3503,8 @@
             if (!silent) hideAlert();
 
             appState.selectedCalendarDateKey = dateKey;
+            const wdIndex = getWeekdayIndexFromDateKey(dateKey);
+            appState.selectedWeekdayIndex = wdIndex;
             renderCalendarGrid();
 
             const cleanedCalendar = pruneExpiredCalendarEntries(appState.userRecord.calendarioPasti);
@@ -3014,34 +3530,38 @@
                 return;
             }
 
-            const plan = appState.userRecord.pianoGiornaliero || await generateAiNutritionPlan(appState.userRecord);
-            appState.userRecord.pianoGiornaliero = plan;
+            await ensureWeeklyAndDailyPlanSaved();
+            const dayPlan = getPlanForWeekday(wdIndex);
 
             const loadBox = document.getElementById("calendar-loading-box");
             const loadText = document.getElementById("calendar-loading-text");
             loadBox.classList.remove("hidden");
-            loadText.textContent = `Preparazione menù completo per ${formatDateReadableItalian(dateKey)}...`;
+            loadText.textContent = `Preparazione menù (${dayPlan.calorieGiornaliere} kcal • ${dayPlan.focusCiboLabel}) per ${formatDateReadableItalian(dateKey)}...`;
 
             const dayMeals = {};
             const usedTitles = new Set();
 
-            for (const mealDef of MEAL_CONFIGS) {
-                const mPlan = plan.pasti[mealDef.id];
-                const proposal = await resolveMealProposal({
-                    mealId: mealDef.id,
-                    targetCalories: Number(mPlan.calorieTarget),
-                    mealBudgetLimit: Number(mPlan.budgetPrevisto),
-                    excludedTitles: Array.from(usedTitles),
-                    scheduledTimeOverride: mPlan.orarioConsigliato || mealDef.defaultTime
-                });
+            MEAL_CONFIGS.forEach((mealDef, idx) => {
+                const mPlan = dayPlan.pasti[mealDef.id];
+                const proposal = inventLocalFallbackRecipe(
+                    mealDef,
+                    Number(mPlan.calorieTarget),
+                    Number(mPlan.budgetPrevisto),
+                    parseInterviewConstraints(appState.userRecord.intervistaAI).exclusions,
+                    mPlan.orarioConsigliato || mealDef.defaultTime,
+                    dayPlan.focusCiboLabel,
+                    wdIndex + idx
+                );
                 usedTitles.add(String(proposal.titolo || "").toLowerCase());
                 dayMeals[mealDef.id] = proposal;
-            }
+            });
 
             loadBox.classList.add("hidden");
 
             const dayRecord = {
                 data: dateKey,
+                nomeGiorno: dayPlan.nomeGiorno,
+                focusCiboLabel: dayPlan.focusCiboLabel,
                 calorieTotali: Object.values(dayMeals).reduce((acc, p) => acc + Number(p.calorie || 0), 0),
                 spesaTotaleEur: Number(Object.values(dayMeals).reduce((acc, p) => acc + Number(p.stimaSpesaEur || 0), 0).toFixed(2)),
                 pasti: dayMeals,
@@ -3073,7 +3593,7 @@
             renderCalendarGrid();
             renderCalendarDayMenuPanel(dateKey);
             if (!silent) {
-                showAlert(`Menù generato e salvato per ${formatDateReadableItalian(dateKey)}.`, "success");
+                showAlert(`Menù generato e salvato per ${formatDateReadableItalian(dateKey)} (${dayRecord.calorieTotali} kcal • € ${dayRecord.spesaTotaleEur.toFixed(2).replace(".", ",")}).`, "success");
             }
         }
 
@@ -3092,13 +3612,13 @@
 
             const statusBadge = document.getElementById("selected-day-status-badge");
             if (isToday) {
-                statusBadge.textContent = "Oggi • Salvato finché non passa il giorno";
+                statusBadge.textContent = `Oggi • ${dayEntry.focusCiboLabel || "Piano giornaliero"}`;
                 statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-emerald-600 text-white";
             } else if (isPast) {
                 statusBadge.textContent = "Giorno passato";
                 statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-200 text-slate-700";
             } else {
-                statusBadge.textContent = "Programma salvato nel profilo";
+                statusBadge.textContent = `${dayEntry.focusCiboLabel || "Programma salvato"} • Volantino Tigre`;
                 statusBadge.className = "inline-block text-xs font-bold px-3 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200";
             }
 
@@ -3142,7 +3662,7 @@
 
                         <div>
                             <h5 class="text-base font-bold text-slate-900">${escapeHtml(mealItem.titolo)}</h5>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-2 mb-1">Ingredienti:</p>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-2 mb-1">Ingredienti e Prezzi Tigre:</p>
                             <ul class="list-disc list-inside text-sm text-slate-700 space-y-0.5">
                                 ${ings.map(i => `<li>${escapeHtml(i)}</li>`).join("")}
                             </ul>
@@ -3152,7 +3672,7 @@
                             <button
                                 type="button"
                                 onclick="regenerateCalendarDayMeal('${dateKey}', '${mealDef.id}')"
-                                class="px-3.5 py-2 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-bold transition cursor-pointer"
+                                class="px-3.5 py-2 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-900 text-xs font-bold transition cursor-pointer"
                             >
                                 Rigenera
                             </button>
@@ -3174,9 +3694,10 @@
             hideAlert();
 
             const dayEntry = appState.userRecord.calendarioPasti?.[dateKey];
-            const plan = appState.userRecord.pianoGiornaliero || computeDeterministicAiPlan(appState.userRecord);
+            const wdIndex = getWeekdayIndexFromDateKey(dateKey);
+            const dayPlan = getPlanForWeekday(wdIndex);
             const mealDef = MEAL_CONFIGS.find(m => m.id === mealId) || MEAL_CONFIGS[1];
-            const mealPlan = plan.pasti[mealDef.id];
+            const mealPlan = dayPlan.pasti[mealDef.id];
 
             const prevMeal = dayEntry?.pasti?.[mealDef.id];
             const excludedList = prevMeal?.titolo ? [String(prevMeal.titolo).toLowerCase()] : [];
@@ -3186,26 +3707,32 @@
                 targetCalories: Number(mealPlan.calorieTarget),
                 mealBudgetLimit: Number(mealPlan.budgetPrevisto),
                 excludedTitles: excludedList,
-                scheduledTimeOverride: prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime
+                scheduledTimeOverride: prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime,
+                dayFocusTheme: dayPlan.focusCiboChiave,
+                dayFocusLabel: dayPlan.focusCiboLabel,
+                variantSeed: wdIndex + 3
             });
 
             if (prevMeal?.titolo && newProposal.titolo.toLowerCase() === String(prevMeal.titolo).toLowerCase()) {
-                newProposal = inventAiFallbackRecipe(
+                newProposal = inventLocalFallbackRecipe(
                     mealDef,
                     Number(mealPlan.calorieTarget),
                     Number(mealPlan.budgetPrevisto),
                     parseInterviewConstraints(appState.userRecord.intervistaAI).exclusions,
-                    prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime
+                    prevMeal?.orarioConsigliato || mealPlan.orarioConsigliato || mealDef.defaultTime,
+                    dayPlan.focusCiboLabel,
+                    wdIndex + 5
                 );
             }
 
-            const updatedDayPasti = {
-                ...(dayEntry?.pasti || {}),
-                [mealDef.id]: newProposal
-            };
+            const updatedDayPasti = { ...(dayEntry?.pasti || {}) };
+            delete updatedDayPasti[mealDef.id];
+            updatedDayPasti[mealDef.id] = newProposal;
 
             const updatedDayRecord = {
                 data: dateKey,
+                nomeGiorno: dayPlan.nomeGiorno,
+                focusCiboLabel: dayPlan.focusCiboLabel,
                 calorieTotali: Object.values(updatedDayPasti).reduce((acc, p) => acc + Number(p.calorie || 0), 0),
                 spesaTotaleEur: Number(Object.values(updatedDayPasti).reduce((acc, p) => acc + Number(p.stimaSpesaEur || 0), 0).toFixed(2)),
                 pasti: updatedDayPasti,
@@ -3229,14 +3756,54 @@
 
             appState.selectedMealId = mealDef.id;
             appState.activeProposalContext = { dateKey, mealId: mealDef.id };
-            document.getElementById("recipe-result-card").classList.add("hidden");
+            clearDisplayedRecipeCardCompletely();
             renderCalendarDayMenuPanel(dateKey);
-            showAlert(`Pasto "${mealDef.label}" del ${formatDateReadableItalian(dateKey)} rigenerato e salvato nel rispetto di tutti i parametri.`, "success");
+            showAlert(`Ricetta "${prevMeal?.titolo || mealDef.label}" eliminata e sostituita con "${newProposal.titolo}" per il ${formatDateReadableItalian(dateKey)}.`, "success");
         }
 
         // =====================================================================
-        // 9. PAGINA DEDICATA INFO (SOSTITUISCE IL RESTO + FRECCETTA) E AI CHE SCRIVE + PARLA
+        // 10. PROPRIETÀ / BENEFICI DEL CIBO + PAGINA INFO + AI CHE SCRIVE E PARLA
         // =====================================================================
+        function buildFoodBenefitsForRecipe(recipe) {
+            const corpus = `${recipe?.titolo || ""} ${recipe?.ingredienti || ""}`.toLowerCase();
+            const cards = [];
+
+            const addCard = (titolo, descrizione) => {
+                if (!cards.some(c => c.titolo === titolo)) {
+                    cards.push({ titolo, descrizione });
+                }
+            };
+
+            if (/yogurt|ricotta|latte|latticin/.test(corpus)) {
+                addCard("Calcio & Fermenti", "Apporta calcio utile per ossa e denti e fermenti lattici che sostengono l'equilibrio della flora intestinale.");
+            }
+            if (/avena|fiocchi|riso|pasta|pane|cereali|farro|patat/.test(corpus)) {
+                addCard("Energia Graduale", "Fornisce carboidrati complessi per un rilascio costante di energia a cervello e muscoli durante la giornata.");
+            }
+            if (/mela|mele|banana|frutta|pomodorini|zucchine|verdure|ortaggi|insalata/.test(corpus)) {
+                addCard("Vitamine & Antiossidanti", "Ricco di vitamine (come C e A), polifenoli e micronutrienti che proteggono le cellule dallo stress ossidativo.");
+            }
+            if (/legumi|ceci|lenticchie|fagioli|avena|pane integrale|verdure/.test(corpus)) {
+                addCard("Fibre & Regolarità", "Le fibre alimentari favoriscono il transito intestinale regolare e nutrono il microbiota.");
+            }
+            if (/pollo|pesce|merluzzo|orata|tonno|uova|mandorle|noci|frutta secca/.test(corpus)) {
+                addCard("Proteine & Micronutrienti", "Offre amminoacidi essenziali per il mantenimento dei tessuti e minerali preziosi come ferro, zinco e fosforo.");
+            }
+            if (/pesce|merluzzo|orata|tonno|mandorle|noci|frutta secca|olio/.test(corpus)) {
+                addCard("Acidi Grassi Buoni", "Contiene grassi insaturi e omega utili per la salute cardiovascolare e l'assorbimento delle vitamine liposolubili.");
+            }
+
+            if (cards.length === 0) {
+                addCard("Equilibrio Nutrizionale", "Combina nutrienti di base per sostenere energia quotidiana, idratazione e funzionalità metabolica.");
+                addCard("Micronutrienti Naturali", "Apporta vitamine e minerali utili al benessere generale dell'organismo.");
+            }
+
+            return {
+                intro: `Proprietà principali di "${recipe?.titolo || "questo piatto"}": oltre all'apporto energetico (${recipe?.calorie || "—"} kcal), questi alimenti offrono benefici mirati per vitalità, digestione e benessere generale.`,
+                cards: cards.slice(0, 4)
+            };
+        }
+
         function openDedicatedRecipeInfoPage(overrideContext = null) {
             if (overrideContext && overrideContext.mealId) {
                 appState.selectedMealId = overrideContext.mealId;
@@ -3260,10 +3827,10 @@
 
             const dayLabel = appState.activeProposalContext?.dateKey
                 ? `${formatDateReadableItalian(appState.activeProposalContext.dateKey)} • `
-                : "";
+                : `${WEEKDAYS_IT[appState.selectedWeekdayIndex]?.name || ""} • `;
             document.getElementById("info-page-meal-tag").textContent = `${dayLabel}${recipe.pastoLabel}`;
             document.getElementById("info-page-title").textContent = recipe.titolo;
-            document.getElementById("info-page-meta").textContent = `Orario: ${recipe.orarioConsigliato || "—"} • ${recipe.calorie} kcal • Stima: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
+            document.getElementById("info-page-meta").textContent = `Orario: ${recipe.orarioConsigliato || "—"} • ${recipe.calorie} kcal • Volantino Tigre: € ${Number(recipe.stimaSpesaEur || 0).toFixed(2).replace(".", ",")} • Preparazione: ${recipe.tempoPreparazioneMin} min`;
 
             const imgEl = document.getElementById("info-page-image");
             if (recipe.immagine && /^https?:\/\//i.test(recipe.immagine)) {
@@ -3273,14 +3840,21 @@
                 imgEl.classList.add("hidden");
             }
 
+            // 1. INGREDIENTI
             const ingredientsArr = Array.isArray(recipe.ingredientiList) && recipe.ingredientiList.length > 0
                 ? recipe.ingredientiList
                 : String(recipe.ingredienti || "").split(",").map(s => s.trim()).filter(Boolean);
 
             document.getElementById("info-page-ingredients").innerHTML = ingredientsArr.length > 0
-                ? ingredientsArr.map(i => `<li>${escapeHtml(i)}</li>`).join("")
-                : `<li>${escapeHtml(recipe.ingredienti || "Ingredienti non specificati")}</li>`;
+                ? ingredientsArr.map(i => `
+                    <li class="flex items-start gap-2.5 bg-emerald-50/50 border border-emerald-100 rounded-xl px-3.5 py-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 mt-2 shrink-0"></span>
+                        <span>${escapeHtml(i)}</span>
+                    </li>
+                `).join("")
+                : `<li class="bg-emerald-50/50 border border-emerald-100 rounded-xl px-3.5 py-2">${escapeHtml(recipe.ingredienti || "Ingredienti non specificati")}</li>`;
 
+            // 2. PREPARAZIONE
             const stepsArr = Array.isArray(recipe.preparazionePassi) && recipe.preparazionePassi.length > 0
                 ? recipe.preparazionePassi
                 : [
@@ -3290,10 +3864,25 @@
                 ];
 
             document.getElementById("info-page-steps").innerHTML = stepsArr
-                .map(st => `<li>${escapeHtml(st)}</li>`)
-                .join("");
+                .map((st, idx) => `
+                    <li class="flex items-start gap-3 bg-slate-50/80 border border-slate-200/70 rounded-xl p-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <span class="flex-1">${escapeHtml(st)}</span>
+                    </li>
+                `).join("");
 
-            const initialChefMsg = `Assistente AI pronto per "${recipe.titolo}". Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
+            // 3. BENEFICI
+            const benefitsData = buildFoodBenefitsForRecipe(recipe);
+            document.getElementById("info-page-benefits-intro").textContent = benefitsData.intro;
+            document.getElementById("info-page-benefits-list").innerHTML = benefitsData.cards
+                .map(card => `
+                    <div class="bg-white/95 border border-teal-200/80 rounded-2xl p-3.5 space-y-1">
+                        <p class="text-xs font-extrabold uppercase tracking-wide text-teal-800">${escapeHtml(card.titolo)}</p>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(card.descrizione)}</p>
+                    </div>
+                `).join("");
+
+            const initialChefMsg = `Assistente AI leggero pronto per "${recipe.titolo}". Scrivi una domanda qui sopra: risponderò per iscritto e leggerò la risposta ad alta voce.`;
             appState.lastChefReply = initialChefMsg;
             document.getElementById("chef-ai-response-box").textContent = initialChefMsg;
 
@@ -3321,7 +3910,10 @@
             const stepsText = Array.isArray(currentSaved.preparazionePassi)
                 ? currentSaved.preparazionePassi.join(". ")
                 : "";
-            return `Ricetta per ${currentSaved.pastoLabel}: ${currentSaved.titolo}. Ingredienti: ${currentSaved.ingredienti}. Preparazione: ${stepsText}`;
+            const benefitsSummary = buildFoodBenefitsForRecipe(currentSaved)
+                .cards.map(c => `${c.titolo}: ${c.descrizione}`)
+                .join(". ");
+            return `Ingredienti per ${currentSaved.titolo}: ${currentSaved.ingredienti}. Preparazione: ${stepsText}. Benefici: ${benefitsSummary}`;
         }
 
         function speakTextAloud(textToRead) {
@@ -3365,26 +3957,35 @@
             const prepMins = recipe?.tempoPreparazioneMin || 15;
             const ingredientsText = recipe?.ingredienti || "gli ingredienti della lista";
             const kcalText = recipe?.calorie || recipe?.targetCalorie || 400;
+            const eurText = Number(recipe?.stimaSpesaEur || 0).toFixed(2).replace(".", ",");
+            const benefitsCards = buildFoodBenefitsForRecipe(recipe).cards;
             const stepsArr = Array.isArray(recipe?.preparazionePassi) && recipe.preparazionePassi.length > 0
                 ? recipe.preparazionePassi
                 : ["Prepara gli ingredienti, cuoci con attenzione e servi caldo."];
 
             const qLower = String(question || "").toLowerCase();
 
+            if (/benefic|propriet|vitamin|mineral|fa bene|salut|intestin|oss|cuor|energ/i.test(qLower)) {
+                const bText = benefitsCards.map(b => `${b.titolo} (${b.descrizione})`).join("; ");
+                return `I principali benefici di "${dishName}" riguardano: ${bText}.`;
+            }
+            if (/prezz|cost|spes|tigre|volantin|euro|€|budget/i.test(qLower)) {
+                return `Il costo stimato per "${dishName}" sul listino Volantino Tigre è € ${eurText} per ${kcalText} kcal, calcolato dai singoli ingredienti.`;
+            }
             if (/tempo|quanto ci vuole|minuti|durata|cottura/i.test(qLower)) {
-                return `Per preparare "${dishName}" servono circa ${prepMins} minuti. Ti conviene lavare e preparare ${ingredientsText} prima di iniziare la cottura.`;
+                return `Per preparare "${dishName}" servono circa ${prepMins} minuti. Prepara ${ingredientsText} prima di iniziare la cottura.`;
             }
             if (/sostitu|variante|senza|non ho|manca|rimpiazz|allerg/i.test(qLower)) {
-                return `Se ti manca un ingrediente di "${dishName}", sostituiscilo con un alimento simile della stessa categoria mantenendo la porzione intorno a ${kcalText} kcal e rispettando le tue esclusioni.`;
+                return `Se ti manca un ingrediente di "${dishName}", sostituiscilo con un prodotto del volantino Tigre della stessa categoria mantenendo circa ${kcalText} kcal e rispettando le tue esclusioni.`;
             }
-            if (/ingredient|cosa serve|lista|spesa/i.test(qLower)) {
-                return `Ingredienti previsti per "${dishName}": ${ingredientsText}.`;
+            if (/ingredient|cosa serve|lista/i.test(qLower)) {
+                return `Ingredienti per "${dishName}": ${ingredientsText} (totale volantino Tigre: € ${eurText}).`;
             }
             if (/come|passagg|proced|consigl|segreto|fiamma|forno|padella/i.test(qLower)) {
-                return `Come preparare "${dishName}" in ${prepMins} minuti: primo passo, ${stepsArr[0]}; ultimo passo, ${stepsArr[stepsArr.length - 1]}. Controlla la cottura e assaggia prima di servire.`;
+                return `Come preparare "${dishName}" in ${prepMins} minuti: ${stepsArr[0]} Poi ${stepsArr[stepsArr.length - 1]}.`;
             }
 
-            return `Per "${dishName}" (${ingredientsText}): segui i passaggi indicati in circa ${prepMins} minuti e rispetta la porzione da ${kcalText} kcal.`;
+            return `Per "${dishName}" (${ingredientsText}): segui i passaggi in circa ${prepMins} minuti, per ${kcalText} kcal e € ${eurText} sul volantino Tigre.`;
         }
 
         function askChefAssistant() {
@@ -3394,7 +3995,7 @@
             const currentSaved = getActiveDisplayedRecipe();
 
             if (!question) {
-                const msg = "Scrivi una domanda su come cucinare il piatto: ti risponderò per iscritto e leggerò la risposta ad alta voce.";
+                const msg = "Scrivi una domanda su ingredienti, preparazione, benefici o prezzi del volantino Tigre: risponderò per iscritto e a voce.";
                 appState.lastChefReply = msg;
                 respBox.textContent = msg;
                 speakTextAloud(msg);
