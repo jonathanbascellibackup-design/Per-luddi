@@ -411,7 +411,7 @@
                     <div class="bg-white border border-sky-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="space-y-0.5 flex-1 min-w-[200px]">
-                                <p class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Negozi Reali On-Demand (OpenStreetMap) &amp; Limite Distanza</p>
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Ricerca Negozi Reali Multi-Sorgente (Nominatim + Mirror Overpass)</p>
                                 <p id="geo-status-text" class="text-xs text-slate-600">Premi "Trova Negozi Reali Vicini" o inserisci la tua città/CAP per cercare i supermercati reali intorno a te.</p>
                             </div>
                             <div class="flex items-center gap-2">
@@ -870,13 +870,18 @@
         const FIREBASE_BASE_URL = "https://x-luddi-perche-le-voglio-bene-default-rtdb.firebaseio.com";
         const RECIPE_API_BASE = "https://api.spoonacular.com/recipes/complexSearch";
         const RECIPE_API_KEY = "f4342687cc444ccdbcf91d7c46b2f501";
-        const OVERPASS_API_URL = "https://overpass-api.de/api/interpreter";
+        const OVERPASS_ENDPOINTS = [
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://maps.vk.com/osm/tools/overpass/api/interpreter"
+        ];
         const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+        const STORE_CACHE_STORAGE_KEY = "nutriplan_real_stores_cache_v1";
         const FETCH_TIMEOUT_MS = 7500;
         const CALORIE_TOLERANCE_KCAL = 10;
         const DISH_COOLDOWN_DAYS = 14;
 
-        // Stime indicative per insegna abbinate ai supermercati reali trovati via Overpass
+        // Stime indicative per insegna abbinate ai supermercati reali trovati
         const BRAND_PRICE_PROFILES = {
             eurospin: { label: "Eurospin", multiplier: 0.87 },
             lidl: { label: "Lidl", multiplier: 0.90 },
@@ -1282,6 +1287,7 @@
             },
             maxStoreDistanceKm: 8,
             discoveredRealStores: [],
+            lastStoreSearchSource: "",
             lastChefReply: "Scrivi una domanda qui sopra: l'assistente AI scriverà la risposta qui e la leggerà ad alta voce.",
             userRecord: {
                 nickname: "",
@@ -1300,7 +1306,7 @@
         };
 
         // =====================================================================
-        // 1. GEOLOCALIZZAZIONE REALE + RICERCA NEGOZI REALI ON-DEMAND + INDICAZIONI
+        // 1. GEOLOCALIZZAZIONE + RICERCA MULTI-SORGENTE (NOMINATIM + OVERPASS + CACHE)
         // =====================================================================
         function computeDistanceKm(lat1, lon1, lat2, lon2) {
             const toRad = deg => (deg * Math.PI) / 180;
@@ -1352,7 +1358,7 @@
                 });
                 mapsUrl = `https://www.google.com/maps/dir/?${params.toString()}`;
             } else {
-                const queryParts = [storeName, storeAddr !== "Indirizzo OpenStreetMap" ? storeAddr : ""].filter(Boolean).join(", ");
+                const queryParts = [storeName, storeAddr && !storeAddr.startsWith("Fonte ") ? storeAddr : ""].filter(Boolean).join(", ");
                 const params = new URLSearchParams({
                     api: "1",
                     destination: queryParts || "Supermercato",
@@ -1364,73 +1370,217 @@
             window.open(mapsUrl, "_blank", "noopener,noreferrer");
         }
 
-        async function fetchRealStoresAroundCoords(lat, lon, maxKm = appState.maxStoreDistanceKm) {
+        function getStoreCacheBucketKey(lat, lon) {
+            return `${Number(lat).toFixed(1)}_${Number(lon).toFixed(1)}`;
+        }
+
+        function readCachedStoresAround(lat, lon, maxKm) {
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+            try {
+                const raw = localStorage.getItem(STORE_CACHE_STORAGE_KEY);
+                const cacheObj = raw ? JSON.parse(raw) : {};
+                const bucket = cacheObj?.[getStoreCacheBucketKey(lat, lon)];
+                if (!bucket || !Array.isArray(bucket.stores)) return [];
+                const limit = Number(maxKm) || 8;
+                return bucket.stores
+                    .map(s => {
+                        const dist = Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))
+                            ? computeDistanceKm(lat, lon, Number(s.lat), Number(s.lon))
+                            : Number(s.distanzaKm || 1.5);
+                        return {
+                            ...s,
+                            distanzaKm: dist,
+                            tempoViaggioMin: computeTravelMinutes(dist, 38)
+                        };
+                    })
+                    .filter(s => s.distanzaKm <= limit)
+                    .sort((a, b) => a.distanzaKm - b.distanzaKm)
+                    .slice(0, 12);
+            } catch (_e) {
+                return [];
+            }
+        }
+
+        function writeCachedStoresAround(lat, lon, stores) {
+            if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Array.isArray(stores) || stores.length === 0) return;
+            try {
+                const raw = localStorage.getItem(STORE_CACHE_STORAGE_KEY);
+                const cacheObj = raw ? JSON.parse(raw) : {};
+                cacheObj[getStoreCacheBucketKey(lat, lon)] = {
+                    savedAt: Date.now(),
+                    stores: stores.slice(0, 20)
+                };
+                localStorage.setItem(STORE_CACHE_STORAGE_KEY, JSON.stringify(cacheObj));
+            } catch (_e) {
+                // Ignora errori storage quota
+            }
+        }
+
+        function deduplicateAndSortStores(rawList, refLat, refLon, maxKm, sourceTag) {
+            const seen = new Set();
+            const out = [];
+            for (const item of rawList) {
+                const sLat = Number(item.lat);
+                const sLon = Number(item.lon);
+                const name = String(item.nome || "").trim();
+                if (!Number.isFinite(sLat) || !Number.isFinite(sLon) || !name) continue;
+
+                const distKm = computeDistanceKm(refLat, refLon, sLat, sLon);
+                if (distKm > (Number(maxKm) || 8)) continue;
+
+                const sig = `${name.toLowerCase()}|${sLat.toFixed(3)}|${sLon.toFixed(3)}`;
+                if (seen.has(sig)) continue;
+                seen.add(sig);
+
+                const prof = detectBrandProfileFromStoreName(name, item.brand || "");
+                out.push({
+                    id: item.id || `store_${sLat.toFixed(4)}_${sLon.toFixed(4)}`,
+                    nome: name,
+                    indirizzo: item.indirizzo || `Fonte ${sourceTag}`,
+                    lat: sLat,
+                    lon: sLon,
+                    distanzaKm: distKm,
+                    tempoViaggioMin: computeTravelMinutes(distKm, 38),
+                    priceMultiplier: prof.multiplier,
+                    reale: true,
+                    fonte: sourceTag
+                });
+            }
+            out.sort((a, b) => a.distanzaKm - b.distanzaKm);
+            return out.slice(0, 12);
+        }
+
+        async function searchStoresViaNominatim(lat, lon, maxKm, cityHint = "") {
+            const degDelta = Math.max(0.03, Math.min(0.45, (Number(maxKm) || 8) / 111));
+            const viewbox = `${(lon - degDelta).toFixed(4)},${(lat + degDelta).toFixed(4)},${(lon + degDelta).toFixed(4)},${(lat - degDelta).toFixed(4)}`;
+            const queries = cityHint
+                ? [`supermercato ${cityHint}`, `market ${cityHint}`]
+                : ["supermercato", "market"];
+
+            const collected = [];
+            for (const q of queries) {
+                try {
+                    const params = new URLSearchParams({
+                        q,
+                        format: "jsonv2",
+                        addressdetails: "1",
+                        limit: "12",
+                        bounded: "1",
+                        viewbox,
+                        countrycodes: "it"
+                    });
+                    const res = await fetchWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, {
+                        method: "GET",
+                        headers: { "Accept": "application/json" }
+                    }, 5000);
+                    if (!res.ok) continue;
+                    const rows = await res.json();
+                    if (!Array.isArray(rows)) continue;
+
+                    for (const r of rows) {
+                        const rLat = Number(r.lat);
+                        const rLon = Number(r.lon);
+                        const displayParts = String(r.display_name || "").split(",").map(s => s.trim()).filter(Boolean);
+                        const shortName = String(r.name || displayParts[0] || "").trim();
+                        if (!shortName || !Number.isFinite(rLat) || !Number.isFinite(rLon)) continue;
+
+                        const addr = r.address || {};
+                        const streetLine = [addr.road, addr.house_number].filter(Boolean).join(" ");
+                        const cityLine = addr.city || addr.town || addr.village || addr.municipality || "";
+                        const addrStr = [streetLine, cityLine].filter(Boolean).join(", ") || displayParts.slice(1, 3).join(", ");
+
+                        collected.push({
+                            id: `nom_${r.place_id || `${rLat}_${rLon}`}`,
+                            nome: shortName,
+                            indirizzo: addrStr || "Nominatim OSM",
+                            lat: rLat,
+                            lon: rLon
+                        });
+                    }
+                } catch (_err) {
+                    // Continua con query successiva
+                }
+            }
+
+            return deduplicateAndSortStores(collected, lat, lon, maxKm, "Nominatim");
+        }
+
+        async function searchStoresViaOverpassMirrors(lat, lon, maxKm) {
             const radiusMeters = Math.min(45000, Math.max(500, Math.round((Number(maxKm) || 8) * 1000)));
             const overpassQuery = `
-                [out:json][timeout:10];
+                [out:json][timeout:8];
                 (
                   node["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
                   way["shop"="supermarket"](around:${radiusMeters},${lat},${lon});
                   node["shop"="convenience"](around:${radiusMeters},${lat},${lon});
                 );
-                out center 40;
+                out center 35;
             `;
 
-            const response = await fetchWithTimeout(OVERPASS_API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-                },
-                body: `data=${encodeURIComponent(overpassQuery)}`
-            }, 9000);
+            for (const endpoint of OVERPASS_ENDPOINTS) {
+                try {
+                    const response = await fetchWithTimeout(endpoint, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+                        },
+                        body: `data=${encodeURIComponent(overpassQuery)}`
+                    }, 5200);
 
-            if (!response.ok) {
-                throw new Error(`Overpass HTTP ${response.status}`);
+                    if (!response.ok) continue;
+                    const data = await response.json();
+                    const elements = Array.isArray(data?.elements) ? data.elements : [];
+
+                    const rawStores = elements.map(el => {
+                        const sLat = Number(el.lat ?? el.center?.lat);
+                        const sLon = Number(el.lon ?? el.center?.lon);
+                        const tags = el.tags || {};
+                        const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+                        const city = String(tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || "").trim();
+                        return {
+                            id: `osm_${el.type}_${el.id}`,
+                            nome: String(tags.name || tags.brand || "").trim(),
+                            brand: String(tags.brand || ""),
+                            indirizzo: [street, city].filter(Boolean).join(", ") || "OpenStreetMap",
+                            lat: sLat,
+                            lon: sLon
+                        };
+                    });
+
+                    const sorted = deduplicateAndSortStores(rawStores, lat, lon, maxKm, "Overpass");
+                    if (sorted.length > 0) {
+                        return sorted;
+                    }
+                } catch (_err) {
+                    // Prova mirror successivo
+                }
             }
 
-            const data = await response.json();
-            const elements = Array.isArray(data?.elements) ? data.elements : [];
-            const seenSignature = new Set();
-            const parsedStores = [];
+            return [];
+        }
 
-            for (const el of elements) {
-                const sLat = Number(el.lat ?? el.center?.lat);
-                const sLon = Number(el.lon ?? el.center?.lon);
-                if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) continue;
-
-                const tags = el.tags || {};
-                const rawName = String(tags.name || tags.brand || "").trim();
-                if (!rawName) continue;
-
-                const distKm = computeDistanceKm(lat, lon, sLat, sLon);
-                if (distKm > (Number(maxKm) || 8)) continue;
-
-                const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
-                const city = String(tags["addr:city"] || tags["addr:town"] || tags["addr:village"] || "").trim();
-                const address = [street, city].filter(Boolean).join(", ") || "Indirizzo OpenStreetMap";
-
-                const sig = `${rawName.toLowerCase()}|${sLat.toFixed(3)}|${sLon.toFixed(3)}`;
-                if (seenSignature.has(sig)) continue;
-                seenSignature.add(sig);
-
-                const brandProfile = detectBrandProfileFromStoreName(rawName, tags.brand || "");
-                const travelMin = computeTravelMinutes(distKm, 38);
-
-                parsedStores.push({
-                    id: `osm_${el.type}_${el.id}`,
-                    nome: rawName,
-                    indirizzo: address,
-                    lat: sLat,
-                    lon: sLon,
-                    distanzaKm: distKm,
-                    tempoViaggioMin: travelMin,
-                    priceMultiplier: brandProfile.multiplier,
-                    reale: true
-                });
+        async function discoverRealStoresMultiSource(lat, lon, maxKm, cityHint = "") {
+            // 1. Prima interrogazione rapida su Nominatim
+            const nominatimStores = await searchStoresViaNominatim(lat, lon, maxKm, cityHint);
+            if (nominatimStores.length > 0) {
+                writeCachedStoresAround(lat, lon, nominatimStores);
+                return { stores: nominatimStores, source: "Nominatim" };
             }
 
-            parsedStores.sort((a, b) => a.distanzaKm - b.distanzaKm);
-            return parsedStores.slice(0, 12);
+            // 2. Fallback sui mirror Overpass
+            const overpassStores = await searchStoresViaOverpassMirrors(lat, lon, maxKm);
+            if (overpassStores.length > 0) {
+                writeCachedStoresAround(lat, lon, overpassStores);
+                return { stores: overpassStores, source: "Overpass" };
+            }
+
+            // 3. Fallback su cache locale salvata per questa zona
+            const cachedStores = readCachedStoresAround(lat, lon, maxKm);
+            if (cachedStores.length > 0) {
+                return { stores: cachedStores, source: "Cache locale" };
+            }
+
+            return { stores: [], source: "Nessuna" };
         }
 
         async function geocodeCityQuery(cityQuery) {
@@ -1444,7 +1594,7 @@
                 method: "GET",
                 headers: { "Accept": "application/json" }
             }, 6500);
-            if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+            if (!res.ok) throw new Error(`Ricerca località non disponibile (HTTP ${res.status})`);
             const list = await res.json();
             if (!Array.isArray(list) || list.length === 0) return null;
             return {
@@ -1486,11 +1636,12 @@
             const loc = appState.userLocation;
             const stores = getActiveCandidateStores();
             const realCount = stores.filter(s => s.reale).length;
+            const srcLabel = appState.lastStoreSearchSource ? ` • Sorgente: ${appState.lastStoreSearchSource}` : "";
 
             if (loc.detected && realCount > 0) {
-                statusEl.textContent = `Posizione: ${loc.sourceLabel} • Raggio: ${appState.maxStoreDistanceKm} km • ${realCount} supermercati reali trovati.`;
+                statusEl.textContent = `Posizione: ${loc.sourceLabel} • Raggio: ${appState.maxStoreDistanceKm} km • ${realCount} negozi reali trovati${srcLabel}.`;
             } else if (loc.detected && realCount === 0) {
-                statusEl.textContent = `Posizione: ${loc.sourceLabel} • Nessun supermercato reale entro ${appState.maxStoreDistanceKm} km: prova ad aumentare il raggio massimo.`;
+                statusEl.textContent = `Posizione: ${loc.sourceLabel} • Nessun negozio trovato entro ${appState.maxStoreDistanceKm} km: prova ad aumentare i km o cambia città.`;
             } else {
                 statusEl.textContent = `Posizione non ancora rilevata: premi "Trova Negozi Reali Vicini" o scrivi la tua città/CAP qui sotto.`;
             }
@@ -1520,31 +1671,25 @@
             }
         }
 
-        async function refreshRealStoresAtCurrentCoords(showFeedback = false) {
+        async function refreshRealStoresAtCurrentCoords(showFeedback = false, cityHint = "") {
             const { lat, lon, sourceLabel } = appState.userLocation;
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
             const statusEl = document.getElementById("geo-status-text");
             if (statusEl) {
-                statusEl.textContent = `Ricerca supermercati reali intorno a ${sourceLabel} (entro ${appState.maxStoreDistanceKm} km)...`;
+                statusEl.textContent = `Ricerca negozi reali intorno a ${sourceLabel} (entro ${appState.maxStoreDistanceKm} km)...`;
             }
 
-            try {
-                const realStores = await fetchRealStoresAroundCoords(lat, lon, appState.maxStoreDistanceKm);
-                appState.discoveredRealStores = realStores;
-                renderNearbyStoresBar();
+            const result = await discoverRealStoresMultiSource(lat, lon, appState.maxStoreDistanceKm, cityHint);
+            appState.discoveredRealStores = result.stores;
+            appState.lastStoreSearchSource = result.source;
+            renderNearbyStoresBar();
 
-                if (showFeedback) {
-                    if (realStores.length > 0) {
-                        showAlert(`Trovati ${realStores.length} supermercati reali entro ${appState.maxStoreDistanceKm} km da ${sourceLabel}!`, "success");
-                    } else {
-                        showAlert(`Nessun supermercato trovato entro ${appState.maxStoreDistanceKm} km da ${sourceLabel}: aumenta i km massimi e riprova.`, "info");
-                    }
-                }
-            } catch (_err) {
-                renderNearbyStoresBar();
-                if (showFeedback) {
-                    showAlert("Impossibile contattare OpenStreetMap al momento: riprova tra qualche secondo.", "error");
+            if (showFeedback) {
+                if (result.stores.length > 0) {
+                    showAlert(`Trovati ${result.stores.length} negozi reali entro ${appState.maxStoreDistanceKm} km da ${sourceLabel} (${result.source}).`, "success");
+                } else {
+                    showAlert(`Nessun negozio trovato entro ${appState.maxStoreDistanceKm} km da ${sourceLabel}: aumenta i km massimi o inserisci una città vicina.`, "info");
                 }
             }
         }
@@ -1588,7 +1733,7 @@
             const inputEl = document.getElementById("input-manual-city");
             const query = String(inputEl?.value || "").trim();
             if (!query) {
-                showAlert("Scrivi il nome di una città, paese o indirizzo (es. Catania, Chieti, Roma).", "info");
+                showAlert("Scrivi il nome di una città, paese o indirizzo (es. Palermo, Chieti, Roma).", "info");
                 return;
             }
 
@@ -1605,9 +1750,9 @@
                     sourceLabel: geo.displayName,
                     detected: true
                 };
-                await refreshRealStoresAtCurrentCoords(true);
+                await refreshRealStoresAtCurrentCoords(true, query);
             } catch (_e) {
-                showAlert("Errore durante la ricerca della città: riprova.", "error");
+                showAlert("Servizio di ricerca località temporaneamente lento: riprova tra qualche secondo.", "error");
             } finally {
                 setButtonLoading("btn-search-city-stores", false);
             }
@@ -2130,6 +2275,7 @@
             appState.selectedCalendarDateKey = todayKey;
             appState.excludedTitlesByMeal = {};
             appState.discoveredRealStores = [];
+            appState.lastStoreSearchSource = "";
             appState.userLocation = {
                 lat: null,
                 lon: null,
